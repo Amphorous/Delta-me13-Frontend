@@ -72,11 +72,6 @@ export function characterTitle(name) {
   return name?.match(/Dan Heng[^A-Za-z]*([A-Za-z][A-Za-z\s]*)$/)?.[1]?.trim() || name;
 }
 
-// Font size in px so that a name fits beside the CV. wide: fonts with square letters (Japanese, Korean, ...).
-export function nameSize(name, wide = false) {
-  return wide ? Math.max(16, Math.min(40, Math.floor(230 / name.length))) : Math.max(26, Math.min(56, Math.floor(640 / name.length)));
-}
-
 export function buildDate(build, now = new Date()) {
   const date = parseServerDate(build.updateDate ?? build.creationDate);
   if (!date) return '';

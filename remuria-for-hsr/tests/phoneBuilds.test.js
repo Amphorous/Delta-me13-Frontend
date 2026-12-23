@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDate, buildKey, buildLabel, characterTitle, findCharacters, groupByCharacter, keyStats, mergeBuilds, nameSize, nextFilter, viewBuilds, wholeStat } from '../src/utils/phoneBuilds.js';
+import { buildDate, buildKey, buildLabel, characterTitle, findCharacters, groupByCharacter, keyStats, mergeBuilds, nextFilter, viewBuilds, wholeStat } from '../src/utils/phoneBuilds.js';
 
 const build = (avatarId, buildName, cv, more = {}) => ({ avatarId, buildName, cv, isStatic: false, isHidden: false, avatarInfo: { AvatarBaseType: 'Warlock', Element: 'Thunder' }, ...more });
 const live = build(1308, 'perhaps_feixiao', 187.4, { isStatic: true });
@@ -55,10 +55,6 @@ test('names on the ticket', () => {
   assert.equal(characterTitle('Dan Heng • Imbibitor Lunae'), 'Imbibitor Lunae');
   assert.equal(characterTitle('Dan Heng'), 'Dan Heng');
   assert.equal(characterTitle(null), null);
-  assert.equal(nameSize('Acheron'), 56);
-  assert.ok(nameSize('Imbibitor Lunae') < 45);
-  assert.ok(nameSize('Trailblazer • Remembrance') >= 24);
-  assert.ok(nameSize('黄泉黄泉黄泉黄泉', true) < nameSize('黄泉', true));
 });
 
 test('dates on the ticket', () => {

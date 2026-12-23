@@ -25,9 +25,8 @@
 
 .pb-heading { display: flex; align-items: flex-end; gap: 8px; }
 .pb-heading > :first-child { flex: 1; min-width: 0; }
-.pb-sign { position: relative; display: inline-block; max-width: 100%; line-height: 1; white-space: nowrap; margin: .1em .42em .12em; }
-.pb-sign > b { position: relative; font-weight: 400; font-size: 1em; line-height: 1; text-shadow: 0 1px 6px #0007; }
-.pb-sign > i { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-style: normal; font-size: .67em; line-height: 1; color: var(--c); }
+.pb-heading .sn { --sign: var(--c); --sn-room: .42em; margin: .3em 0 .35em; }
+.pb-heading .sn-holiday { left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .pb-line { display: flex; align-items: center; gap: 6px; font-size: 14px; min-width: 0; margin-top: 2px; }
 .pb-line > b { overflow-wrap: anywhere; line-height: 1.1; }
 .pb-line > span:last-child:not(.pb-live) { flex: none; color: #ddd6d0; }

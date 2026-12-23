@@ -3,26 +3,19 @@ import { AnimatePresence, motion, useMotionValue, useTransform } from 'framer-mo
 import { useSelector } from 'react-redux';
 import { selectLoc } from '../../../store/localisationSlice';
 import { useTranslatedHash } from '../../../utils/hashTranslation';
-import { buildKey, buildLabel, keyStats, nameSize, wholeStat } from '../../../utils/phoneBuilds';
+import { buildKey, buildLabel, keyStats, wholeStat } from '../../../utils/phoneBuilds';
 import { deriveDisplayStats, elementIconUrl, enkaUiUrl, fetchStatNames, getSkinList, NAME_FONT_CLASS_BY_LOCALE, pathIconUrl, statIconGetter } from '../../layout/user screens/dashboard children/builds/buildConstants';
+import SignedName from '../SignedName';
 import { BOUNCY, SOFT } from '../springs';
 import { useOwnSwipe } from '../useOwnSwipe';
 import { BuildLine } from './parts';
 import { useCardColour } from './useCardColour';
 
-const WIDE_LETTERS = ['jp', 'kr', 'cn', 'tw', 'ru']; // their name fonts have (almost) square letters
 const artUrl = build => enkaUiUrl(getSkinList(build.avatarInfo)[0]?.cutin);
 
 function Signature({ title }) {
-  const locale = useSelector(selectLoc);
-  const font = NAME_FONT_CLASS_BY_LOCALE[locale];
-  const name = title ?? '…';
-  return (
-    <h2 className='pb-sign' style={{ fontSize: nameSize(name, WIDE_LETTERS.includes(locale)) }}>
-      {!font && <i className='holiday-font' aria-hidden='true'>{name}</i>}
-      <b className={font ?? 'league-gothic-font'}>{name}</b>
-    </h2>
-  );
+  const locale = useSelector(selectLoc); // character names are always in the language of the site
+  return <SignedName as='h2' name={title ?? '…'} script={NAME_FONT_CLASS_BY_LOCALE[locale] ? locale : 'latin'} max={56} holidayScale={.67} />;
 }
 
 function Heading({ build, title }) {

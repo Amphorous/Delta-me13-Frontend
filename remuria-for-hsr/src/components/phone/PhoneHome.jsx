@@ -1,149 +1,125 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { MotionConfig } from 'framer-motion';
 import { FaCircleNotch, FaDice } from 'react-icons/fa';
 import { GrSearch } from 'react-icons/gr';
-import { ImEyeBlocked } from 'react-icons/im';
 import { IoMdClose } from 'react-icons/io';
-import ach from '../../assets/achievementIcon.webp';
-import { backgroundImages } from '../../assets/backgroundImages';
-import { wallpaperInfo } from '../../assets/wallpapers';
 import { removeUser } from '../../store/localUsersSlice';
-import { selectBackgroundImageKey } from '../../store/settingsSlice';
 import { removeFocus, setFocus } from '../../store/userCardSlice';
 import { handlePfpImgError, usePfpUrl } from '../../utils/pfps';
 import { isUid } from '../../utils/phoneText';
-import { errorText, isNotFound } from '../../utils/players';
+import { cardForUid, neighbour } from '../../utils/playerCard';
 import { usePlayerSearch } from '../layout/home screen/usePlayerSearch';
 import { usePlayerCard } from '../layout/usePlayerCard';
-import ArtCredit from './ArtCredit';
+import { characterArt } from './home/characterArt';
+import Printout from './home/Printout';
+import { FailedTicket, PlayerTicket, WelcomeTicket } from './home/Tickets';
 import PhoneTop from './PhoneTop';
 import './phone.css';
+import './home/home.css';
 
-const REGION_COLOURS = { MHY: '#fff', ASIA: '#FDF628', CN: '#FD4428', NA: '#FDA828', EU: '#285AFD', THM: '#2feb25' };
+// Asks the server for the newest data of the open player. Not inside the ticket: that stays on the page while it flies away,
+// and its late answer would bring the old player back.
+function LoadPlayer({ uid }) {
+  usePlayerCard(uid);
+  return null;
+}
 
-function ArtWindow({ wallpaper }) {
-  const url = (backgroundImages.find(b => b.key === wallpaper) ?? backgroundImages[0])?.url;
+function Recent({ user, open, near, onOpen, onRemove }) {
+  const icon = usePfpUrl(user.headIcon);
+  const art = characterArt(icon);
+  useEffect(() => { // the art is large: fetch the ones next to the open ticket before they are asked for
+    if (near && art) new Image().src = art;
+  }, [near, art]);
   return (
-    <div className='ph-window' style={{ backgroundImage: `url('${url}')`, backgroundPositionX: wallpaperInfo(wallpaper).position }}>
-      <ArtCredit wallpaper={wallpaper} />
-    </div>
+    <li className={open ? 'hp-open' : ''} style={{ '--h': cardForUid(user.uid).hue }}>
+      <button type='button' onClick={onOpen} aria-pressed={open}><img key={icon} src={icon} onError={handlePfpImgError} alt='' /><span className='ph-ell block'>{user.nickname}</span></button>
+      {open && <button type='button' className='hp-remove' onClick={onRemove} aria-label={`Remove ${user.nickname} from this list`}><i><IoMdClose /></i></button>}
+    </li>
   );
 }
 
-function PlayerTicket({ uid, wallpaper }) {
-  const { player } = usePlayerCard(uid);
-  const pfpUrl = usePfpUrl(player.headIcon);
-  return (
-    <article className='ph-tear ph-player'>
-      <div>
-        <ArtWindow wallpaper={wallpaper} />
-        <div className='flex items-center gap-3'>
-          <img src={pfpUrl} onError={handlePfpImgError} alt='' className='w-14 h-14 rounded-full bg-black/20 shrink-0' />
-          <h1 className={`ph-big min-w-0 ${player.nickname?.length > 16 ? 'ph-long' : ''}`}>{player.nickname}</h1>
-        </div>
-        <p className='ph-sig'>{player.signature}</p>
-        <div className='ph-pills'>
-          <span className='ph-pill' style={{ background: REGION_COLOURS[player.region], color: player.region === 'EU' ? '#fff' : '#000' }}>{player.region}</span>
-          <span className='ph-pill'>TL {player.level}</span>
-          <span className='ph-pill' style={{ background: '#78350f' }}><img src={ach} alt='Achievements' className='w-3.5 h-3.5' />{player.achievementCount}</span>
-          <span className='ph-pill'>UID {uid}</span>
-          {!player.buildsPublic && <span className='ph-pill' style={{ background: '#7f1d1d' }}><ImEyeBlocked size={12} /> Builds Private</span>}
-        </div>
-      </div>
-      <div className='flex items-center justify-between gap-3'>
-        <span className='ph-code' aria-hidden='true'>{uid}</span>
-        <Link to={`/dashboard/${uid}/relics`} className='ph-main'>Dashboard</Link>
-      </div>
-    </article>
-  );
-}
-
-function FailedTicket({ uid, error, wallpaper }) {
-  return (
-    <div className='mt-auto' role='alert'>
-      <div className='ph-tear'>
-        <div>
-          <h1 className='ph-big'>{isNotFound(error) ? 'User Not Found!' : 'No Answer!'}</h1>
-          <p className='mt-2'>{isNotFound(error) ? 'Wrong UID perchance..?' : errorText(error)}</p>
-        </div>
-        <div><span className='ph-code block' aria-hidden='true'>{uid || '000000000'}</span></div>
-      </div>
-      <div className='mt-2'><ArtCredit wallpaper={wallpaper} /></div>
-    </div>
-  );
-}
-
-function WelcomeTicket({ wallpaper }) {
-  return (
-    <article className='ph-tear ph-player'>
-      <div>
-        <ArtWindow wallpaper={wallpaper} />
-        <h1 className='ph-big'>Welcome to Re<span className='text-[var(--accent-muted)]'>:</span>muria</h1>
-      </div>
-      <div><span className='ph-code block' aria-hidden='true'>000000000</span></div>
-    </article>
-  );
-}
-
-function RecentChip({ user, open, onOpen, onRemove }) {
-  const pfpUrl = usePfpUrl(user.headIcon);
-  return (
-    <div className={`ph-chip ph-glass ${open ? 'ph-on' : ''}`}>
-      <button type='button' onClick={onOpen}>
-        <img src={pfpUrl} onError={handlePfpImgError} alt='' /><span className='ph-ell'>{user.nickname}</span>
-      </button>
-      {open && <button type='button' className='ph-remove' onClick={onRemove} aria-label={`Remove ${user.nickname} from this list`}><IoMdClose /></button>}
-    </div>
-  );
-}
-
+// Home on a phone: a ticket printer. A search prints the player's ticket out of the slit, on top of the machine.
+// Picked mockup: docs/design/phone-home.html, round 2 C.
 function PhoneHome() {
   const dispatch = useDispatch();
   const { searching, error, clearError, search, random } = usePlayerSearch();
   const localUsers = useSelector(state => state.localUsers);
-  const focusedUid = useSelector(state => state.focusedUser?.uid);
-  const wallpaper = useSelector(selectBackgroundImageKey);
+  const focusedUser = useSelector(state => state.focusedUser);
+  const focusedUid = focusedUser?.uid;
+  const [text, setText] = useState('');
   const [searched, setSearched] = useState('');
-  const found = localUsers.some(user => user.uid === focusedUid);
+  const [how, setHow] = useState({ step: 0, quick: false }); // how the next ticket comes: after a swipe, a tap or a search
+  const [printing, setPrinting] = useState(false);
+  const row = useRef(null);
+
+  const users = [...localUsers].reverse(); // newest first
+  const at = users.findIndex(user => user.uid === focusedUid);
+  const found = at >= 0;
+  const ticket = searching ? null : found ? focusedUid : error ? 'failed' : 'welcome';
+
+  useEffect(() => { // show the open player in the row. scrollIntoView would also move the page
+    const list = row.current, open = list?.querySelector('.hp-open');
+    if (open) list.scrollTo({ left: open.offsetLeft - (list.clientWidth - open.clientWidth) / 2, behavior: 'smooth' });
+    if (found) setText('');
+  }, [focusedUid, found]);
+
+  function open(user, step = 0) {
+    if (user.uid === focusedUid) return;
+    clearError();
+    setHow({ step, quick: true });
+    setPrinting(true);
+    dispatch(setFocus(user));
+  }
+
+  function find(start, uid = '') {
+    document.activeElement?.blur(); // closes the keyboard
+    setSearched(uid);
+    setHow({ step: 0, quick: false });
+    setPrinting(true);
+    start();
+  }
 
   function submit(event) {
     event.preventDefault();
-    const uid = new FormData(event.currentTarget).get('uid').trim();
-    if (!isUid(uid)) return;
-    document.activeElement?.blur(); // closes the keyboard
-    setSearched(uid);
-    search(uid);
+    const uid = text.trim();
+    if (isUid(uid)) find(() => search(uid), uid);
+  }
+
+  function remove(user) {
+    const next = neighbour(users, user.uid, 1) ?? neighbour(users, user.uid, -1);
+    if (next) open(next);
+    else { setHow({ step: 0, quick: true }); dispatch(removeFocus()); }
+    dispatch(removeUser(user.uid));
+  }
+
+  function step(way) {
+    const next = neighbour(users, focusedUid, way);
+    if (next) open(next, way);
   }
 
   return (
-    <div className='ph-page'>
-      <PhoneTop />
-      <main className='ph-home'>
-        {found ? <PlayerTicket key={focusedUid} uid={focusedUid} wallpaper={wallpaper} />
-          : error ? <FailedTicket uid={searched} error={error} wallpaper={wallpaper} />
-          : <WelcomeTicket wallpaper={wallpaper} />}
-      </main>
-      <div className='ph-find'>
-        <div className='ph-chips'>
-          <div className='ph-chip ph-glass'>
-            <button type='button' disabled={searching} onClick={() => { setSearched(''); random(); }}><FaDice size={20} className='ml-1.5' /> Random</button>
-          </div>
-          {[...localUsers].reverse().map(user => (
-            <RecentChip key={user.uid} user={user} open={user.uid === focusedUid}
-              onOpen={() => { clearError(); dispatch(setFocus(user)); }}
-              onRemove={() => { dispatch(removeFocus()); dispatch(removeUser(user.uid)); }} />
-          ))}
+    <MotionConfig reducedMotion='user'>
+      <div className='ph-page hp-page'>
+        <PhoneTop />
+        <div className={`hp-machine ${searching || printing ? 'hp-busy' : ''}`}>
+          <form className='hp-search' onSubmit={submit}>
+            <input name='uid' value={text} onChange={event => setText(event.target.value)} aria-label='UID' placeholder='Enter UID'
+              inputMode='numeric' autoComplete='off' required pattern='\s*[0-9]{9,}\s*' title='A UID has at least 9 numbers.' />
+            <button type='button' disabled={searching} onClick={() => find(random)} aria-label='Random player'><FaDice size={21} /></button>
+            <button type='submit' className='hp-find' disabled={searching} aria-label='Search'>{searching ? <FaCircleNotch className='animate-spin' /> : <GrSearch />}</button>
+          </form>
+          <div className='hp-slit' />
         </div>
-        <form className='ph-search ph-glass' onSubmit={submit}>
-          <input key={found ? focusedUid : searched} name='uid' defaultValue={found ? focusedUid : searched} aria-label='UID' placeholder='Enter UID'
-            inputMode='numeric' autoComplete='off' required pattern='\s*[0-9]{9,}\s*' title='A UID has at least 9 numbers.' />
-          <button type='submit' className='ph-round' disabled={searching} aria-label='Search'>
-            {searching ? <FaCircleNotch className='animate-spin' /> : <GrSearch />}
-          </button>
-        </form>
+        {found && <LoadPlayer uid={focusedUid} />}
+        <Printout id={ticket} step={how.step} quick={how.quick} onStep={found && users.length > 1 ? step : null} onPrinted={() => setPrinting(false)}>
+          {found ? <PlayerTicket player={focusedUser} /> : error ? <FailedTicket uid={searched} error={error} /> : <WelcomeTicket />}
+        </Printout>
+        <ul className='hp-people' ref={row}>
+          {users.map((user, i) => <Recent key={user.uid} user={user} open={user.uid === focusedUid} near={found && Math.abs(i - at) === 1} onOpen={() => open(user)} onRemove={() => remove(user)} />)}
+        </ul>
       </div>
-    </div>
+    </MotionConfig>
   );
 }
 

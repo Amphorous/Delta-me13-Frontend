@@ -1,0 +1,8 @@
+/* A name with its signature. --sign: the colour of the layer behind. --sn-room: space at both sides, in font sizes. */
+.sn { position: relative; min-width: 0; }
+.sn-measure { position: absolute; left: 0; top: 0; padding: 0 var(--sn-room, 0em); font-size: 100px !important; line-height: 1; white-space: nowrap; visibility: hidden; pointer-events: none; contain: paint; }
+.sn-line { position: relative; display: inline-block; max-width: 100%; padding: 0 var(--sn-room, 0em); line-height: 1; white-space: nowrap; }
+.sn-line.sn-wrap { white-space: normal; overflow-wrap: anywhere; }
+.sn-line > b { position: relative; display: block; font-weight: 400; line-height: 1; text-shadow: 0 1px 6px #0007; }
+.sn-line > i { position: absolute; color: var(--sign); font-style: normal; line-height: 1; white-space: inherit; }
+.sn-copy { inset: 0 var(--sn-room, 0em); translate: .075em -.06em; }

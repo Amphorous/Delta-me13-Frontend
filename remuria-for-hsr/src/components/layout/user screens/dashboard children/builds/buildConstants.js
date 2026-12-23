@@ -270,11 +270,4 @@ export function defaultBuildStatValueFontClass(locale) {
 // instead of the translated name (see the barcode JSX further down) — none
 // of these scripts (Cyrillic included — Russian genuinely isn't recognised by
 // Libre Barcode 39 either) render as recognisable barcode stripes.
-export const NAME_FONT_CLASS_BY_LOCALE = {
-  jp: 'dotgothic16-font',
-  kr: 'gasoek-one-font',
-  cn: 'liu-jian-mao-cao-font',
-  tw: 'liu-jian-mao-cao-font',
-  th: 'pattaya-font',
-  ru: 'press-start-2p-font',
-};
+export { NAME_FONT_CLASS_BY_LOCALE } from '../../../../../utils/signedName';
