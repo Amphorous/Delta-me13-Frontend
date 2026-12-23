@@ -1,37 +1,30 @@
-import React, { useEffect, useState } from 'react'
-import { useSelector } from 'react-redux';
+import React, { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import UserLongCard from './UserLongCard';
-import PillSlidingSelectBar from './dashboard slider/PillSlidingSelectBar';
+import PhoneDashboard from '../../phone/PhoneDashboard';
+import { useIsPhone } from '../../useIsPhone';
 
 function Dashboard() {
 
-  const focusedUser = useSelector( state => state.focusedUser );
-  const uid = useLocation().pathname.split("/")[2];
+  // The address says which tab is open, so links and the Back button work: /dashboard/<uid>/<tab>
+  const [, , uid, tab = 'home'] = useLocation().pathname.split("/");
   const navigate = useNavigate();
 
-  //0 = relics, 1 = builds
-  const [rightDisplaySelector, setRightDisplaySelector] = useState("home");
-
-  useEffect(()=>{
-    //console.log("right display selector: ", rightDisplaySelector)
-    navigate(`${rightDisplaySelector}`)
-  }, [rightDisplaySelector])
-
-  //useEffect(()=>{console.log("provided uid in dashboard: ", uid)}, [uid])
-
-
   const [refreshKey, setRefreshKey] = useState(0);
+
+  const bumpRefresh = () => setRefreshKey(k => k + 1);
+
+  if (useIsPhone()) return <PhoneDashboard uid={uid} tab={tab} refreshKey={refreshKey} bumpRefresh={bumpRefresh} />;
 
   return (
     <div className='flex flex-col w-full h-full px-4 pt-3 pb-2 gap-3'>
 
       <div className='shrink-0'>
-        <UserLongCard uid={uid} rightDisplaySelector={rightDisplaySelector} setRightDisplaySelector={setRightDisplaySelector} onRefreshComplete={() => setRefreshKey(k => k + 1)} />
+        <UserLongCard uid={uid} rightDisplaySelector={tab} setRightDisplaySelector={next => navigate(next)} onRefreshComplete={bumpRefresh} />
       </div>
 
       <div className='flex-1 min-h-0'>
-        <Outlet context={{ refreshKey, bumpRefresh: () => setRefreshKey(k => k + 1) }} />
+        <Outlet context={{ refreshKey, bumpRefresh }} />
       </div>
 
     </div>

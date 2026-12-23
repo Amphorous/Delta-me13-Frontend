@@ -1,19 +1,18 @@
-import axios from 'axios';
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { removeFocus, setFocus } from '../../../store/userCardSlice';
+import { removeFocus } from '../../../store/userCardSlice';
 import { usePfpUrl, handlePfpImgError } from '../../../utils/pfps';
 import ach from '../../../assets/achievementIcon.webp';
 import { cardBackgroundImages } from '../../../assets/backgroundImages';
 import { selectCardBackgroundImageKey } from '../../../store/settingsSlice';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
-import { addOrReplaceUser } from '../../../store/localUsersSlice';
 import { useNavigate } from 'react-router';
 import { IoMdClose } from "react-icons/io";
 import { ImEyeBlocked } from "react-icons/im";
 import { useCutouts } from '../../CutoutUtil';
 import ExpandableRefreshButton from '../../ExpandableRefreshButton';
 import RefreshWarningBanner from '../../RefreshWarningBanner';
+import { usePlayerCard } from '../usePlayerCard';
 
 const TL_CUTOUT_PADDING = 4;
 
@@ -22,20 +21,13 @@ function UserCard({uid, showButtons}) {
 
     const navigate = useNavigate();
 
-    // useEffect(()=>{console.log(cardState)}, [])
-
     //dont forget to add removeFocus
-    const localUsers = useSelector( state => state.localUsers );
-    const focusedUser = useSelector( state => state.focusedUser );
+    const { player: focusedUser, timeout, refreshing, refreshFailed, warning, setWarning, refresh } = usePlayerCard(uid);
     const cardBgKey = useSelector(selectCardBackgroundImageKey);
     const cardBgUrl = (cardBackgroundImages.find(b => b.key === cardBgKey) ?? cardBackgroundImages[0])?.url;
 
     const [copyStatus, setCopyStatus] = useState("");
 
-    const [isRefreshPossible, setIsRefreshPossible] = useState(true);
-    const [isRefreshButtonActive, setIsRefreshButtonActive] = useState(true);
-    // { type: 'warning' | 'error', text } — refresh partial-success/failure banner
-    const [refreshWarning, setRefreshWarning] = useState(null);
 
     const tlRef = useRef(null);
     const borderRef = useRef(null);
@@ -65,88 +57,7 @@ function UserCard({uid, showButtons}) {
         { ref: tlRef, type: 'rect', padding: TL_CUTOUT_PADDING },
     ], [focusedUser]);
 
-    //timeout < 0 => dont allow refresh
-    const [timeout, setTimeoutValue] = useState(0);
     const dispatch = useDispatch();
-
-    useEffect(()=>{
-            let focusedUserFromLS = localUsers.find( u => u.uid === uid )
-            //console.log("focuseduserfromls: ", focusedUserFromLS)
-            if(focusedUserFromLS === undefined){
-                axios.get(`${import.meta.env.VITE_CELESTIA_API_URL}/user/dashboard/noRefresh/${uid}`)
-                        .then((res) => {
-
-                            let userObjForLocalStorage = {
-                                uid: res.data.uid,
-                                nickname: res.data.nickname,
-                                signature: res.data.signature,
-                                region: res.data.region,
-                                headIcon: res.data.headIcon,
-                                level: res.data.level,
-                                achievementCount: res.data.achievementCount,
-                                buildsPublic: res.data.buildsPublic
-                            }
-
-                            dispatch(removeFocus())
-                            // dispatch(addOrReplaceUser(userObjForLocalStorage))
-                            // dispatch(setFocus(uid))
-
-                            setIsRefreshButtonActive(true);
-                            focusedUserFromLS = userObjForLocalStorage;
-                            dispatch(setFocus(focusedUserFromLS));
-
-                        })
-                        .catch((err) => {
-                            //console.log("umm what: ",err)
-                            setIsRefreshButtonActive(true);
-                        })
-            } else {
-                dispatch(setFocus(focusedUserFromLS));
-            }
-            
-    }, [localUsers, uid])
-
-    useEffect(()=>{
-        axios.get(`${import.meta.env.VITE_CELESTIA_API_URL}/user/timeout/${uid}`)
-            .then((res) => {
-            //console.log(res.data)
-            if((res.data < 0)){
-                //console.log("(prev < 0) && (isRefreshPossible !== false)")
-                setIsRefreshPossible(()=>{return false});
-                //console.log("isRefreshPossible", isRefreshPossible)
-            } else{
-                //console.log("isRefreshPossible !== true")
-                setIsRefreshPossible(()=>{return true});
-                //console.log("isRefreshPossible", isRefreshPossible)
-            }
-            setTimeoutValue(res.data);
-        })
-    }, [uid])
-
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setTimeoutValue((prev)=>{
-                //console.log(prev)
-                if((prev < 0)){
-                    //console.log("(prev < 0) && (isRefreshPossible !== false)")
-                    setIsRefreshPossible(()=>{return false});
-                    //console.log("isRefreshPossible", isRefreshPossible)
-                } else{
-                    //console.log("isRefreshPossible !== true")
-                    setIsRefreshPossible(()=>{return true});
-                    //console.log("isRefreshPossible", isRefreshPossible)
-                }
-                return (prev+1);
-            })
-        }, 1000);
-      
-        return () => clearInterval(interval);
-      }, []);
-    
-
-    useEffect(()=>{
-        //console.log("focused user read in usercard as: ", focusedUser);
-    }, [focusedUser])
 
     function removeFocusOnBackPress(){
         dispatch(removeFocus());
@@ -167,71 +78,6 @@ function UserCard({uid, showButtons}) {
             case "THM": return 'bg-[#2feb25]';
         }
         return 'bg-[var(--accent-solid)]';
-    }
-
-    function upsertUserRequest(uid){
-        setIsRefreshButtonActive(false);
-        setRefreshWarning(null);
-        setTimeoutValue(-60);
-        if(isRefreshPossible){
-            axios.get(`${import.meta.env.VITE_CELESTIA_API_URL}/user/dashboard/refresh/${uid}`)
-                .then((res) => {
-                    // res.data used to be a bare boolean; it's now an
-                    // UpsertResultDTO object — accept both shapes so a mixed
-                    // deploy (old backend, new frontend) still works.
-                    if(res.data === true || res.data?.success){
-
-                        // partial success: some characters use game assets the
-                        // backend doesn't support yet and were skipped —
-                        // surface that, but still treat the refresh as a success.
-                        if(res.data?.partial){
-                            setRefreshWarning({
-                                type: 'warning',
-                                text: res.data.warnings?.join(' ')
-                                    || 'Some characters use new game assets that are not yet supported; data was partially updated.',
-                            });
-                        }
-
-                        axios.get(`${import.meta.env.VITE_CELESTIA_API_URL}/user/dashboard/noRefresh/${uid}`)
-                        .then((res) => {
-
-                            let userObjForLocalStorage = {
-                            uid: res.data.uid,
-                            nickname: res.data.nickname,
-                            signature: res.data.signature,
-                            region: res.data.region,
-                            headIcon: res.data.headIcon,
-                            level: res.data.level,
-                            achievementCount: res.data.achievementCount,
-                            buildsPublic: res.data.buildsPublic
-                            }
-
-                            dispatch(addOrReplaceUser(userObjForLocalStorage))
-                            dispatch(setFocus(userObjForLocalStorage))
-
-                            setIsRefreshButtonActive(true);
-
-                        })
-                        .catch((err) => {
-                            //console.log(err)
-                            setIsRefreshButtonActive(true);
-                        })
-                    } else {
-                        //console.log("subloading failed in the backend it seems")
-                        setIsRefreshButtonActive(true);
-                    }
-                })
-                .catch((err) => {
-                    //console.log(err)
-                    setRefreshWarning({
-                        type: 'error',
-                        text: 'Refresh failed. New game content may not be supported yet — try again later.',
-                    });
-                    setIsRefreshButtonActive(true);
-                })
-        } else {
-            setIsRefreshButtonActive(true);
-        }
     }
 
   return (
@@ -315,7 +161,7 @@ function UserCard({uid, showButtons}) {
                                             setCopyStatus("Copied");
                                             setTimeout(() => { setCopyStatus(""); }, 750);
                                         })
-                                        .catch(err => {
+                                        .catch(() => {
                                             setCopyStatus("Failed");
                                             setTimeout(() => { setCopyStatus(""); }, 750);
                                         });
@@ -359,9 +205,10 @@ function UserCard({uid, showButtons}) {
 
                         <div className="mr-2" onClick={(e) => e.stopPropagation()}>
                             <ExpandableRefreshButton
-                                onClick={() => upsertUserRequest(uid)}
-                                enabled={isRefreshPossible && isRefreshButtonActive}
-                                loading={!isRefreshButtonActive}
+                                onClick={refresh}
+                                enabled={timeout >= 0 && !refreshing}
+                                loading={refreshing}
+                                failed={refreshFailed}
                                 countdown={timeout * -1}
                             />
                         </div>
@@ -377,7 +224,7 @@ function UserCard({uid, showButtons}) {
         {/* refresh partial-success / failure banner — outside the tilting
             motion.div so it doesn't ride the 3D hover transform */}
         <div className='empty:hidden [&:not(:empty)]:mt-3'>
-            <RefreshWarningBanner warning={refreshWarning} onDismiss={() => setRefreshWarning(null)} />
+            <RefreshWarningBanner warning={warning} onDismiss={() => setWarning(null)} />
         </div>
 
     </div>

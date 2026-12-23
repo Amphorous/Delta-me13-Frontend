@@ -98,7 +98,6 @@ function BuildScrollList({ builds, onFocusChange, onCharacterFilterClick, skinSe
             index={index}
             itemHeight={ITEM_HEIGHT}
             y={y}
-            isFocused={index === focusedIndex}
             onSelect={() => snapTo(index)}
             onCharacterFilterClick={onCharacterFilterClick}
             skinIndex={skinSelections?.[build.avatarId] ?? 0}

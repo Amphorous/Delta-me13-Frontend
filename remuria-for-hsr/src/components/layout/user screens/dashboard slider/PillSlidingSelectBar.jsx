@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import Cursor from './Cursor'
 import Tab from './Tab'
 import { IoHomeOutline } from "react-icons/io5";
@@ -7,7 +7,7 @@ import { GoShieldCheck } from "react-icons/go";
 import { LuUsersRound } from "react-icons/lu";
 import headIcon from "../../../../assets/relicIcons/IconRelicHead.png";
 
-function PillSlidingSelectBar({uid, rightDisplaySelector, setRightDisplaySelector}) {
+function PillSlidingSelectBar({rightDisplaySelector, setRightDisplaySelector}) {
 
     const [position, setPosition] = useState({
         left: 0,
@@ -15,14 +15,9 @@ function PillSlidingSelectBar({uid, rightDisplaySelector, setRightDisplaySelecto
         opacity: 0,
     })
 
-    const [selectedTab, setSelectedTab] = useState(rightDisplaySelector)
+    const selectedTab = rightDisplaySelector;
+    const setSelectedTab = tab => { if (tab) setRightDisplaySelector(tab); }; // "" = clicked the open tab
     const [hoveredTab, setHoveredTab] = useState("")
-
-    useEffect(()=>{
-      if(selectedTab !== ""){
-        setRightDisplaySelector(selectedTab);
-      }
-    }, [selectedTab])
 
   return (
     <div

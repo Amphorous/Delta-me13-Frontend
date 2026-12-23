@@ -1,0 +1,110 @@
+/* The phone layout: home, dashboard frame and relics as tickets. Picked mockup: docs/design/phone-layout.html.
+   Colours come from ThemeManager: --ticket, --ticket-button and the --accent-* variables. */
+
+.ph-page { position: relative; display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; width: 100%; color: #fff; font: 400 15px/1.25 "Afacad", sans-serif; }
+.ph-page button, .ph-page summary, .ph-sheet button { cursor: pointer; }
+.ph-page :is(button, a, summary, input):focus-visible, .ph-sheet :is(button, input):focus-visible { outline: 2px solid var(--accent-muted); outline-offset: 2px; }
+
+.ph-sub { color: #ddd6d0; font-size: 13px; }
+.ph-ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-glass { background: color-mix(in srgb, var(--ticket) 88%, transparent); border: 1px solid #ffffff33; }
+.ph-round { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 99px; border: 1px solid #ffffff40; background: #1f1b18b3; }
+.ph-round:disabled { cursor: default; font-size: 13px; }
+.ph-main { display: grid; place-items: center; min-height: 46px; padding: 0 18px; border-radius: 99px; background: var(--ticket-button); font-weight: 700; }
+
+/* top bars */
+.ph-top { display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 16px; flex: none; position: relative; z-index: 20; }
+.ph-logo { font-weight: 700; font-size: 28px; margin-right: auto; }
+.ph-slim { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 16px; background: var(--ticket); flex: none; }
+.ph-menu > summary { list-style: none; }
+.ph-menu > summary::-webkit-details-marker { display: none; }
+.ph-menu > div { position: absolute; right: 12px; top: 60px; width: 220px; padding: 8px; border-radius: 14px; background: var(--ticket); border: 1px solid #ffffff33; box-shadow: 0 8px 24px #0009; }
+.ph-menu > div > * { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; }
+
+/* tickets: the two halves meet at a dashed line with a notch at each end */
+.ph-tear { display: flex; flex-direction: column; min-width: 0; filter: drop-shadow(0 2px 5px #0006); }
+.ph-tear > * { background: var(--ticket); padding: 14px; }
+.ph-tear > :first-child { flex: 1; min-height: 0; border-radius: 14px 14px 0 0; mask: radial-gradient(circle 8px at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 8px at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat; }
+.ph-tear > :last-child { border-radius: 0 0 14px 14px; border-top: 2px dashed #ffffff73; mask: radial-gradient(circle 8px at 0 0, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 8px at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat; }
+.ph-stub { display: grid; grid-template-columns: 1fr 78px; filter: drop-shadow(0 2px 5px #0006); }
+.ph-stub > * { background: var(--ticket); padding: 24px 16px; }
+.ph-stub > :first-child { border-radius: 12px 0 0 12px; mask: radial-gradient(circle 8px at 100% 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at 100% 100%, #0000 97%, #000) bottom / 100% 51% no-repeat; }
+.ph-stub > :last-child { border-radius: 0 12px 12px 0; border-left: 2px dashed #ffffff73; display: grid; place-items: center; font-weight: 700; mask: radial-gradient(circle 8px at 0 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at 0 100%, #0000 97%, #000) bottom / 100% 51% no-repeat; }
+
+/* home */
+.ph-home { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; padding: 4px 16px 10px; }
+.ph-home > .ph-player { flex: 1 0 auto; }
+.ph-player > :first-child { display: flex; flex-direction: column; }
+.ph-window { flex: 1; min-height: 140px; margin: -14px -14px 12px; padding: 8px; display: flex; align-items: flex-end; background-size: cover; background-position-y: 30%; }
+.ph-credit { display: inline-block; max-width: 100%; padding: 5px 10px; border-radius: 8px; background: #000000b3; color: #fff; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.ph-credit { text-decoration: underline; text-underline-offset: 2px; }
+.ph-big { font: 400 50px/.95 "League Gothic", sans-serif; overflow-wrap: anywhere; }
+.ph-big.ph-long { font-size: 26px; }
+.ph-sig { font: 400 13px/1.4 "Libre Baskerville", serif; color: #eee6df; margin: 8px 0 10px; overflow-wrap: anywhere; }
+.ph-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.ph-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 99px; background: #ffffff2b; font-weight: 700; font-size: 13px; white-space: nowrap; }
+.ph-code { font: 400 30px/1 "Libre Barcode 39"; color: #ffffffb3; height: 24px; overflow: hidden; white-space: nowrap; }
+.ph-find { padding: 0 16px calc(16px + env(safe-area-inset-bottom)); flex: none; }
+.ph-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 10px; padding: 0 16px; }
+.ph-chip { display: flex; align-items: center; flex: none; min-height: 44px; border-radius: 99px; }
+.ph-chip > :first-child { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px 0 7px; }
+.ph-chip span { max-width: 120px; }
+.ph-chip img { width: 30px; height: 30px; border-radius: 99px; background: #0003; }
+.ph-chip.ph-on { border-color: var(--accent-muted); }
+.ph-chip.ph-on > :first-child { padding-right: 4px; }
+.ph-chip > .ph-remove { width: 36px; min-height: 44px; display: grid; place-items: center; }
+.ph-search { display: flex; align-items: center; height: 50px; border-radius: 99px; padding: 0 3px 0 18px; }
+.ph-search input { flex: 1; min-width: 0; height: 100%; background: none; outline: none; font-size: 17px; }
+.ph-search input::placeholder { color: #ddd6d0; opacity: 1; }
+.ph-search input:focus-visible { outline: none !important; } /* the whole field lights up instead */
+.ph-search:focus-within { border-color: var(--accent-muted); box-shadow: 0 0 0 1px var(--accent-muted); }
+
+/* dashboard */
+.ph-tabs { display: grid; grid-template-columns: repeat(4, 1fr); flex: none; margin: 14px 12px calc(12px + env(safe-area-inset-bottom)); border-radius: 14px; background: var(--ticket); position: relative; z-index: 5; }
+.ph-tabs a { display: grid; place-items: center; min-height: 54px; padding: 6px 0; font-size: 13px; border-radius: 10px; transition: transform .2s; }
+.ph-tabs a + a { border-left: 2px dashed #ffffff59; border-radius: 0 10px 10px 0; }
+.ph-tabs a[aria-current=page] { background: var(--ticket-button); border: 2px dashed #ffffffa6; border-radius: 10px; font-weight: 700; transform: translateY(-9px) rotate(-3deg); box-shadow: 0 4px 10px #0008; }
+.ph-tabs :is(svg, img) { width: 21px; height: 21px; object-fit: contain; }
+
+/* relics */
+.ph-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 12px 16px; }
+.ph-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ph-pair .ph-tear > * { padding: 10px 12px; }
+.ph-relic-top { display: flex; justify-content: space-between; gap: 6px; }
+.ph-relic-top > img { width: 62px; height: 62px; object-fit: contain; }
+.ph-relic-top > div { text-align: right; font-size: 13px; }
+.ph-cv { font: 400 36px/1 "League Gothic", sans-serif; color: #fcd34d; }
+.ph-new { color: #fcd34d; font-weight: 700; font-size: 12px; }
+.ph-relic-name { margin-top: 4px; font-size: 15px; font-weight: 700; line-height: 1.15; }
+.ph-subs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 14px; min-height: 40px; }
+.ph-subs span { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+.ph-subs img { width: 16px; height: 16px; object-fit: contain; }
+.ph-sorted { color: #fcd34d; font-weight: 700; }
+.ph-wait { height: 190px; border-radius: 14px; background: var(--ticket); animation: ph-pulse 1.4s ease-in-out infinite; }
+@keyframes ph-pulse { 50% { opacity: .55; } }
+.ph-pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; }
+.ph-pager > span { padding: 6px 12px; border-radius: 99px; background: var(--ticket); }
+.ph-pager .ph-round:disabled { opacity: .45; }
+.ph-filters { display: flex; margin: 0 12px; padding: 4px; border-radius: 16px; flex: none; }
+.ph-filters button { flex: 1; min-width: 0; height: 44px; display: grid; place-items: center; border-radius: 10px; }
+.ph-filters img { width: 22px; height: 22px; object-fit: contain; }
+.ph-filters button[aria-pressed=true] { background: var(--ticket-button); }
+.ph-filters .ph-word { flex: none; padding: 0 8px; font-weight: 700; font-size: 14px; border-left: 1px solid #ffffff40; white-space: nowrap; }
+
+/* the panel that slides up from the bottom */
+.ph-sheet { position: fixed; inset: auto 0 0; width: 100%; max-width: 100%; max-height: 75dvh; margin: 0; padding: 0; border: 0; border-top: 1px solid #ffffff33; border-radius: 22px 22px 0 0; background: var(--ticket); color: #fff; font: 400 15px/1.25 "Afacad", sans-serif; overflow: hidden; }
+.ph-sheet[open] { display: flex; animation: ph-up .25s cubic-bezier(.2,.8,.2,1); }
+.ph-sheet::backdrop { background: #000000a6; }
+@keyframes ph-up { from { transform: translateY(100%); } }
+.ph-sheet > div { display: flex; flex-direction: column; gap: 12px; width: 100%; min-height: 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); }
+.ph-sheet header { display: flex; align-items: center; justify-content: space-between; font-size: 18px; font-weight: 700; }
+.ph-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; overflow-y: auto; min-height: 0; }
+.ph-options button, .ph-choice button { min-height: 44px; padding: 0 8px; border-radius: 10px; background: #ffffff1a; }
+.ph-options button[aria-pressed=true], .ph-choice button[aria-pressed=true] { background: var(--ticket-button); font-weight: 700; }
+.ph-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ph-results { overflow-y: auto; min-height: 0; height: 42dvh; }
+.ph-results > * { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 46px; padding: 0 8px; text-align: left; border-bottom: 1px solid #ffffff24; }
+.ph-results > button[aria-pressed=true] { color: #fcd34d; font-weight: 700; }
+.ph-stars { min-height: 40px; padding: 0 10px; border-radius: 9px; background: #ffffff1a; color: #fcd34d; }
+
+@media (prefers-reduced-motion: reduce) { .ph-tabs a { transition: none; } .ph-sheet[open], .ph-wait { animation: none; } }

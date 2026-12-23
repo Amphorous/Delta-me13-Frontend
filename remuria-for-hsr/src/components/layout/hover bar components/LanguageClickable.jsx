@@ -9,8 +9,6 @@ const ALL_KNOWN_LOCS = ["en", "cn", "tw", "de", "es", "fr", "id", "jp", "kr", "p
 
 function LanguageClickable() {
 
-    const falsinator = false;
-
     const selectedLoc = useSelector(selectLoc);
     const dispatch = useDispatch();
 
@@ -78,14 +76,15 @@ function LanguageClickable() {
             <AnimatePresence>
                 <motion.div 
                     ref={dropdownRef}
-                    className='fixed bg-gray-800/90 backdrop-blur-md rounded-md p-2 flex flex-col gap-1 z-50'
+                    className='fixed bg-gray-800/90 backdrop-blur-md rounded-md p-2 flex flex-col gap-1 z-50 overflow-y-auto'
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.1 }}
                     style={{
                         top: `${dropdownPos.top}px`,
-                        left: `${dropdownPos.left}px`
+                        left: `${dropdownPos.left}px`,
+                        maxHeight: `calc(100dvh - ${dropdownPos.top + 8}px)`
                     }}
                 >
                 {allLocs.map( (locObj, index) => {

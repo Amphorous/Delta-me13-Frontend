@@ -505,7 +505,7 @@ function BuildDetailCard({ build, skinIndex = 0, onPathFilterClick, onElementFil
   const [isWeaponFlipped, setIsWeaponFlipped] = useState(false);
   // Card-back stats toggle: off shows this equip's actual current-level/
   // refinement stats (EquipsWeaponRelationship.baseAtk/baseDefence/baseHP);
-  // on shows the weapon's own max (lvl 80 / superimposition 6) stats, which
+  // on shows the weapon's own max (lvl 80 / ascension 6) stats, which
   // live on WeaponNode itself (baseAttack/baseDefense/baseHP — note the
   // different property names/spelling between the two, that's not a typo).
   const [isWeaponMaxStats, setIsWeaponMaxStats] = useState(false);
@@ -690,13 +690,9 @@ function BuildDetailCard({ build, skinIndex = 0, onPathFilterClick, onElementFil
   // switch shows a spinner instead of the previous character's cutin lingering
   // on screen while the new image fetches/decodes.
   const [cutinLoaded, setCutinLoaded] = useState(false);
-  useEffect(() => { setCutinLoaded(false); }, [cutinSrc]);
+  const [cutinMissing, setCutinMissing] = useState(false); // no art: show the plain background, not an endless spinner
+  useEffect(() => { setCutinLoaded(false); setCutinMissing(false); }, [cutinSrc]);
 
-  useEffect(() => {
-    if (build) {
-      console.log("BuildDetailCard build:", build);
-    }
-  }, [build]);
 
   // Corner notches are cut at cutouts-being-made's own corners but applied to
   // the outer card (see comment above CORNER_NOTCH_RADIUS) — that requires
@@ -919,7 +915,7 @@ function BuildDetailCard({ build, skinIndex = 0, onPathFilterClick, onElementFil
                   exactly the "previous character lingers" bug. With a fresh node,
                   nothing renders until this cutin's own onLoad fires, and the
                   spinner covers that gap. */}
-              {cutinSrc && (
+              {cutinSrc && !cutinMissing && (
                 <img
                   key={cutinSrc}
                   src={cutinSrc}
@@ -928,10 +924,10 @@ function BuildDetailCard({ build, skinIndex = 0, onPathFilterClick, onElementFil
                   className={`w-full h-full object-cover transition-opacity duration-150 ${cutinLoaded ? 'opacity-100' : 'opacity-0'}`}
                   style={{ transform: `scale(${CUTIN_ZOOM})` }}
                   onLoad={() => setCutinLoaded(true)}
-                  onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+                  onError={() => setCutinMissing(true)}
                 />
               )}
-              {!cutinLoaded && (
+              {!cutinLoaded && !cutinMissing && (
                 <div className='absolute inset-0 flex items-center justify-center'>
                   <CgSpinner className='animate-spin text-white/70' size={28} />
                 </div>
@@ -1061,7 +1057,7 @@ function BuildDetailCard({ build, skinIndex = 0, onPathFilterClick, onElementFil
                                   </span>
                                   {/* toggles the stat rows below between this equip's
                                       current stats and the weapon's own max (lvl 80 /
-                                      superimposition 6) stats — see isWeaponMaxStats
+                                      ascension 6) stats — see isWeaponMaxStats
                                       above. Hidden entirely at level 80: current stats
                                       already equal max at the level cap, so there's
                                       nothing the toggle would actually change. */}

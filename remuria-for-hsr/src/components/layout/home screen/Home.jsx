@@ -1,5 +1,4 @@
-import axios from 'axios';
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { GrSearch } from "react-icons/gr";
 import { FaCircleNotch } from "react-icons/fa";
@@ -7,22 +6,20 @@ import { OverlayScrollbarsComponent } from 'overlayscrollbars-react';
 import 'overlayscrollbars/overlayscrollbars.css';
 import UserStrip from './UserStrip';
 import RandomUserStrip from './RandomUserStrip';
-import { useDispatch, useSelector } from 'react-redux';
-import { addOrReplaceUser } from '../../../store/localUsersSlice';
+import { useSelector } from 'react-redux';
 import UserCard from './UserCard';
-import { setFocus } from '../../../store/userCardSlice';
+import { usePlayerSearch } from './usePlayerSearch';
+import PhoneHome from '../../phone/PhoneHome';
+import { useIsPhone } from '../../useIsPhone';
 import FailedUserCard from './FailedUserCard';
 
-function Home() {
+function ComputerHome() {
 
-  const [responseWait, setResponseWait] = useState(false);
-  const [cardState, setCardState] = useState(0);
-  const [cardInfo, setCardInfo] = useState();
-  const { register, handleSubmit, formState: { errors } } = useForm();
+  const { searching: responseWait, error: searchError, clearError, search, random: handleRandomUser } = usePlayerSearch();
+  const { register, handleSubmit } = useForm();
 
   const localUsers = useSelector( state => state.localUsers )
   const focusedUser = useSelector( state => state.focusedUser )
-  const dispatch = useDispatch();
 
   const testRef = useRef(null);
   const [requiredWidth, setRequiredWidth] = useState(0);
@@ -53,68 +50,8 @@ function Home() {
   
   
 
-  function handleUserCardResponse(res) {
-    setCardInfo(res.data);
-
-    let userObjForLocalStorage = {
-      uid: res.data.uid,
-      nickname: res.data.nickname,
-      signature: res.data.signature,
-      region: res.data.region,
-      headIcon: res.data.headIcon,
-      level: res.data.level,
-      achievementCount: res.data.achievementCount,
-      buildsPublic: res.data.buildsPublic
-    }
-    setCardState(1);
-
-    dispatch(addOrReplaceUser(userObjForLocalStorage))
-    dispatch(setFocus(userObjForLocalStorage))
-
-    setResponseWait(false);
-  }
-
-  function submitHandler(obj){
-    const uid = obj.uid;
-
-    setResponseWait(true);
-    axios.get(`${import.meta.env.VITE_CELESTIA_API_URL}/user/dashboard/noRefresh/${uid}`)
-      .then((res) => {
-        handleUserCardResponse(res);
-      })
-      .catch((err) => {
-        if (err.response && err.response.status === 404) {
-          axios.get(`${import.meta.env.VITE_CELESTIA_API_URL}/user/${uid}`)
-            .then(() => {
-              return axios.get(`${import.meta.env.VITE_CELESTIA_API_URL}/user/dashboard/noRefresh/${uid}`);
-            })
-            .then((res) => {
-              handleUserCardResponse(res);
-            })
-            .catch(() => {
-              setCardState(-1);
-              setCardInfo(undefined);
-              setResponseWait(false);
-            });
-        } else {
-          setCardState(-1);
-          setCardInfo(undefined);
-          setResponseWait(false);
-        }
-      })
-  }
-
-  function handleRandomUser(){
-    setResponseWait(true);
-    axios.get(`${import.meta.env.VITE_CELESTIA_API_URL}/user/dashboard/random`)
-      .then((res) => {
-        handleUserCardResponse(res);
-      })
-      .catch(() => {
-        setCardState(-1);
-        setCardInfo(undefined);
-        setResponseWait(false);
-      });
+  function submitHandler({ uid }) {
+    search(uid);
   }
 
   return (
@@ -173,7 +110,7 @@ function Home() {
           <div className="flex flex-col h-full ">
             {[...localUsers].reverse().map((user, index, arr) => (
               <div className="w-full " key={user.uid}>
-                <UserStrip key={user.uid} user={user} setCardState={setCardState}/>
+                <UserStrip key={user.uid} user={user}/>
 
                 {(!((arr.length - index) === 1)) ?
                 <div className=' bg-[#B2B2B2]/40 h-[1px] rounded-4xl w-full'></div> :
@@ -188,30 +125,6 @@ function Home() {
 
       </div>
 
-      {/* {
-        (focusedUser === "") ? 
-        <div className="flex items-center justify-center mx-5" ref={testRef}>
-          <div className="items-center flex flex-col ">
-            <p className="afacad-bold text-9xl text-white truncate">
-              Welcome to
-            </p>
-            <p className="afacad-bold text-9xl text-white mt-[-1.5rem]">
-              Re<span className='text-purple-800'>:</span>muria
-            </p>
-          </div>
-        </div>:
-        <>
-          {(cardState !== -1) ? 
-            <div className="flex items-center justify-center mx-5 h-full" style={{ width: requiredWidth, maxWidth: requiredWidth }}>
-              <UserCard uid={focusedUser} cardState={cardState} />
-            </div>:
-            <div className="flex items-center justify-center mx-5 h-full" style={{ width: requiredWidth, maxWidth: requiredWidth }}>
-              ??? replace this with error usercard
-            </div>
-          }
-        </>
-      } */}
-
       {focusedUser?.uid !== "" && localUsers.some(u => u.uid === focusedUser?.uid) && requiredWidth > 0 ? (
         <div className="isolate flex items-center justify-center mx-5 h-full" style={{ width: requiredWidth }}>
 
@@ -221,11 +134,11 @@ function Home() {
         ) :
 
           <>
-            {(requiredWidth > 0 && cardState === -1)?
+            {(requiredWidth > 0 && searchError)?
 
             <div className="flex items-center justify-center mx-5 h-full" style={{ width: requiredWidth }}>
 
-              <FailedUserCard setCardState={setCardState} />
+              <FailedUserCard onClose={clearError} error={searchError} />
 
             </div>
 
@@ -248,6 +161,10 @@ function Home() {
 
     </div>
   )
+}
+
+function Home() {
+  return useIsPhone() ? <PhoneHome /> : <ComputerHome />;
 }
 
 export default Home

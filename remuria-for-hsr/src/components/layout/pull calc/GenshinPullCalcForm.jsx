@@ -5,6 +5,7 @@ import { FaCalculator } from 'react-icons/fa';
 import { IoIosArrowUp, IoIosArrowDown } from 'react-icons/io';
 import RefreshWarningBanner from '../../RefreshWarningBanner';
 import { getGenshinEndDate, calculateGenshinPulls } from '../../../utils/pullCalcApi';
+import { localIsoDay } from '../../../utils/dates';
 
 const END_DATE_MODE_OPTIONS = [
     { value: 'MANUAL', label: 'Manual' },
@@ -25,7 +26,7 @@ const STYGIAN_OPTIONS = [
     { value: 'HARD', label: 'Hard' },
 ];
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = () => localIsoDay();
 
 // ─── primitives ──────────────────────────────────────────────────────────────
 
@@ -371,7 +372,7 @@ function GenshinPullCalcForm() {
                     </div>
                     <div>
                         <FieldLabel hint='Average bonus starglitter gained each time your pity crosses a multiple of 10.'>Avg 4★ Starglitter Gain</FieldLabel>
-                        <NumberInput value={avgFourStarSgPerBanner} onChange={setAvgFourStarSgPerBanner} min={0} />
+                        <NumberInput value={avgFourStarSgPerBanner} onChange={setAvgFourStarSgPerBanner} min={0} max={20} />
                     </div>
                 </div>
             </SectionCard>

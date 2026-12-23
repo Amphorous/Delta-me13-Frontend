@@ -27,3 +27,4 @@ dist-ssr
 .env
 remuria-for-hsr/CLAUDE.md
 remuria-for-hsr/src/assets/fonts/HolidayFree-readme.txt
+/docs

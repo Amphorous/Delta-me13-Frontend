@@ -1,10 +1,11 @@
 import React from 'react'
 import ach from '../../../assets/achievementIcon.webp';
 import { IoMdClose } from "react-icons/io";
+import { errorText, isNotFound } from '../../../utils/players';
 
-function FailedUserCard({setCardState}) {
+function FailedUserCard({onClose, error}) {
 
-    function profileImageGetter(headIcon){
+    function profileImageGetter(){
         return "https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/UI_Message_Contacts_Anonymous.png";
     }
 
@@ -24,7 +25,7 @@ function FailedUserCard({setCardState}) {
     <div className='w-full'>
 
         <div className="afacad-bold text-8xl text-white text-wrap px-4 py-2 mb-4 rounded-3xl flex items-center">
-            <p className='leading-[85%]'>User Not Found!</p>
+            <p className='leading-[85%]'>{isNotFound(error) ? 'User Not Found!' : 'No Answer!'}</p>
         </div>
 
         <div className='aspect-[31.5/15] w-full  relative rounded-2xl bg-[#605138]' 
@@ -42,7 +43,7 @@ function FailedUserCard({setCardState}) {
                         <div className="flex items-center justify-center bg-black/15 text-white backdrop-blur-sm py-3 px-2 mb-3
                         rounded-l-full hover:bg-white hover:text-black hover:border-black/42 transition
                         border-l-2 border-t-2 border-b-2 border-dashed border-white/42 cursor-pointer"
-                            onClick={()=>{setCardState(0)}}
+                            onClick={onClose}
                         >
                             <IoMdClose />
                         </div>
@@ -51,7 +52,7 @@ function FailedUserCard({setCardState}) {
 
                     <div className="cardbody flex flex-col w-full ">
                         <div className="flex nameandpfpbox ml-7 mr-5 mt-5 items-center ">
-                            <img src={profileImageGetter("0")} className='h-full aspect-square bg-black/12 rounded-full 
+                            <img src={profileImageGetter()} className='h-full aspect-square bg-black/12 rounded-full 
                                 
                             ' />
                             <div className="flex flex-col overflow-hidden text-ellipsis">
@@ -83,7 +84,7 @@ function FailedUserCard({setCardState}) {
 
                     <div className="flex timeoutbox text-white/80 afacad-semi-bold ml-4 mb-1.5 justify-between">
                         <div className="flex">
-                            Wrong UID perchance..?
+                            {isNotFound(error) ? 'Wrong UID perchance..?' : errorText(error)}
                         </div>
                     </div>
                 </div>

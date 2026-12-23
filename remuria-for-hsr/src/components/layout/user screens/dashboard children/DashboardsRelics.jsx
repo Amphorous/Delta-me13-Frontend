@@ -24,6 +24,10 @@ import neckIcon from "../../../../assets/relicIcons/IconRelicNeck.png"
 import goodsIcon from "../../../../assets/relicIcons/IconRelicGoods.png"
 import loadFail from "../../../../assets/Loading Failed.png"
 import { subsequenceMatch } from '../../../../utils/fuzzyMatch';
+import { useRelicCatalog } from '../../../../utils/relicCatalog';
+import PhoneRelics from '../../../phone/PhoneRelics';
+import { useIsPhone } from '../../../useIsPhone';
+import { statShortName } from '../../../../utils/statNames';
 
 const SLOT_OPTIONS = [
   { label: 'Head',   value: '1', icon: headIcon },
@@ -47,6 +51,7 @@ function resolveStatType(value) {
 
 function DashboardsRelics() {
 
+  const isPhone = useIsPhone();
   const dispatch = useDispatch();
   const twoColumn = useSelector(selectRelicTwoColumn);
   const showCV = useSelector(selectRelicShowCV);
@@ -80,49 +85,7 @@ function DashboardsRelics() {
   const searchBarRef = useRef(null);
 
   // relic catalog
-  const [allSets, setAllSets] = useState([]);
-  const [allRelics, setAllRelics] = useState([]);
-  const [catalogLoading, setCatalogLoading] = useState(true);
-
-  useEffect(() => {
-    setCatalogLoading(true);
-    axios.get(`${import.meta.env.VITE_TRANSLATION_API_URL}/hsr/relic-catalog/${selectedLoc}`)
-      .then(res => {
-        setAllSets(res.data.sets || []);
-        setAllRelics(res.data.relics || []);
-      })
-      .catch(() => {
-        setAllSets([]);
-        setAllRelics([]);
-      })
-      .finally(() => setCatalogLoading(false));
-  }, [selectedLoc]);
-
-  function statLabel(statType) {
-    if (!statType) return '';
-    if (statType === 'CV') return 'CV';
-    const t = statType.toLowerCase();
-    if (t.includes("criticaldamage"))      return "CRIT DMG";
-    if (t.includes("criticalchance"))      return "CRIT Rate";
-    if (t.includes("attack"))              return "ATK";
-    if (t.includes("break"))              return "Break";
-    if (t.includes("defence"))            return "DEF";
-    if (t.includes("fireaddedratio"))     return "Fire";
-    if (t.includes("iceaddedratio"))      return "Ice";
-    if (t.includes("imaginaryaddedratio")) return "Imaginary";
-    if (t.includes("heal"))              return "Healing";
-    if (t.includes("joy"))               return "Elation";
-    if (t.includes("hp"))               return "HP";
-    if (t.includes("physicaladdedratio")) return "Physical";
-    if (t.includes("quantumaddedratio")) return "Quantum";
-    if (t.includes("speed"))            return "SPD";
-    if (t.includes("statusprobability")) return "Eff Hit";
-    if (t.includes("statusresistance")) return "Eff RES";
-    if (t.includes("thunderaddedratio")) return "Lightning";
-    if (t.includes("windaddedratio"))   return "Wind";
-    if (t.includes("sp"))              return "Energy";
-    return statType;
-  }
+  const { sets: allSets, relics: allRelics, names: relicNames, loading: catalogLoading } = useRelicCatalog(selectedLoc);
 
   function filterDisplayLabel() {
     if (!filter) return '';
@@ -163,10 +126,21 @@ function DashboardsRelics() {
     setRelicPageNumber(1);
   }
 
+  // Leaving a box applies what was typed, except after Escape
+  const escaped = useRef(false);
+  function submitUnlessEscaped(submit, onEscape) {
+    if (escaped.current) {
+      escaped.current = false;
+      onEscape?.();
+      return;
+    }
+    setTimeout(submit, 150);
+  }
+
   // --- sort bar sync ---
   useEffect(() => {
     if (sortInputFocused) return;
-    setSortInputText(sortBy === 'CV' ? '' : statLabel(sortBy));
+    setSortInputText(sortBy === 'CV' ? '' : statShortName(sortBy));
   }, [sortBy, sortInputFocused]);
 
   function updateSortSuggestions(text) {
@@ -202,7 +176,7 @@ function DashboardsRelics() {
     if (statType) {
       setSortBy(statType); setSortOrder('DESC'); setRelicPageNumber(1);
     } else {
-      setSortInputText(sortBy === 'CV' ? '' : statLabel(sortBy));
+      setSortInputText(sortBy === 'CV' ? '' : statShortName(sortBy));
     }
   }
 
@@ -328,23 +302,25 @@ function DashboardsRelics() {
   }
 
   useEffect(() => {
+    const request = new AbortController(); // stopped when the page, sort or filter changes again
     setRelicsInfo(null);
     const params = {};
     if (sortBy)      { params.sortBy = sortBy; params.order = sortOrder; }
     if (filter)      { params.filterField = filter.field; params.filterValue = filter.value; }
     if (typeFilter)  { params.typeFilter = typeFilter.value; }
 
-    axios.get(`${import.meta.env.VITE_CELESTIA_API_URL}/user/relics/${uid}/${relicPageNumber}`, { params })
+    axios.get(`${import.meta.env.VITE_CELESTIA_API_URL}/user/relics/${uid}/${relicPageNumber}`, { params, signal: request.signal })
       .then((res) => {
         setRelicsInfo(res.data.relics);
         setHasMore(res.data.hasMore);
       })
-      .catch((err) => {
-        //console.log(err);
+      .catch(() => {
+        if (request.signal.aborted) return;
         setRelicsInfo("error");
         setHasMore(false);
       });
-  }, [relicPageNumber, sortBy, filter, typeFilter, sortOrder, refreshKey]);
+    return () => request.abort();
+  }, [uid, relicPageNumber, sortBy, filter, typeFilter, sortOrder, refreshKey]);
 
   useEffect(() => {
     const storedShowcaseStyle = localStorage.getItem("relicShowcaseStyle");
@@ -379,6 +355,17 @@ function DashboardsRelics() {
       </div>
     );
   }
+
+  if (isPhone) return (
+    <PhoneRelics
+      relics={relicsInfo} names={relicNames} showCV={showCV}
+      slots={SLOT_OPTIONS} typeFilter={typeFilter} onSlot={handleSlotClick}
+      filter={filter} onClearFilter={() => { setFilter(null); setRelicPageNumber(1); }}
+      find={{ mode: activeFilterMode(), locked: !!typeFilter, toggleMode: toggleFilterMode, text: filterInputText, onType: handleFilterInputChange, suggestions, allSets, loading: catalogLoading, apply: applySuggestion }}
+      sortBy={sortBy} sortOrder={sortOrder} onSort={(type, order) => { setSortBy(type); setSortOrder(order); setRelicPageNumber(1); }}
+      range={getRelicRangeLabel()} canGoPrev={canGoPrev} canGoNext={canGoNext} onPage={handlePageChange}
+    />
+  );
 
   return (
     <OverlayScrollbarsComponent
@@ -454,10 +441,10 @@ function DashboardsRelics() {
                   value={filterInputText}
                   placeholder={(typeFilter ? 'set' : filterMode) === 'set' ? 'set name...' : 'relic name...'}
                   onChange={handleFilterInputChange}
-                  onBlur={() => { setTimeout(() => { handleFilterSubmit(); }, 150); }}
+                  onBlur={() => submitUnlessEscaped(handleFilterSubmit)}
                   onKeyDown={e => {
                     if (e.key === 'Enter') e.currentTarget.blur();
-                    if (e.key === 'Escape') { setFilterInputText(''); setSuggestions([]); e.currentTarget.blur(); }
+                    if (e.key === 'Escape') { escaped.current = true; setFilterInputText(''); setSuggestions([]); e.currentTarget.blur(); }
                   }}
                 />
               </div>
@@ -526,11 +513,12 @@ function DashboardsRelics() {
                 placeholder='CV'
                 onChange={e => { setSortInputText(e.target.value); updateSortSuggestions(e.target.value); }}
                 onFocus={() => setSortInputFocused(true)}
-                onBlur={() => { setTimeout(() => { handleSortSubmit(); }, 150); }}
+                onBlur={() => submitUnlessEscaped(handleSortSubmit, () => setSortInputFocused(false))}
                 onKeyDown={e => {
                   if (e.key === 'Enter') e.currentTarget.blur();
                   if (e.key === 'Escape') {
-                    setSortInputText(sortBy === 'CV' ? '' : statLabel(sortBy));
+                    escaped.current = true;
+                    setSortInputText(sortBy === 'CV' ? '' : statShortName(sortBy));
                     setSortSuggestions([]);
                     e.currentTarget.blur();
                   }
@@ -647,7 +635,7 @@ function DashboardsRelics() {
                 </div>
               : relicsInfo.map((record, index) => (
                 <div key={index} className="aspect-[3/2]">
-                  <RelicItem info={record} relicIndex={(relicPageNumber - 1) * 20 + index + 1} onStatClick={handleStatClick} sortBy={sortBy} onFilterClick={handleFilterClick} activeFilter={filter} activeTypeFilter={typeFilter} />
+                  <RelicItem info={record} names={relicNames.get(record.relic?.tid)} onStatClick={handleStatClick} sortBy={sortBy} onFilterClick={handleFilterClick} activeFilter={filter} activeTypeFilter={typeFilter} />
                 </div>
               ))
             )
@@ -676,7 +664,7 @@ function DashboardsRelics() {
                       transition={{ duration: 1.5 }}
                     />
                   </div>
-                : <RelicList info={relicsInfo} relicPageNumber={relicPageNumber} twoColumn={twoColumn} showCV={showCV} cvShimmer={cvShimmer} onStatClick={handleStatClick} sortBy={sortBy} onFilterClick={handleFilterClick} activeFilter={filter} activeTypeFilter={typeFilter} />
+                : <RelicList info={relicsInfo} relicNames={relicNames} relicPageNumber={relicPageNumber} twoColumn={twoColumn} showCV={showCV} cvShimmer={cvShimmer} onStatClick={handleStatClick} sortBy={sortBy} onFilterClick={handleFilterClick} activeFilter={filter} activeTypeFilter={typeFilter} />
             }
           </div>
         </div>

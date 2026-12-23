@@ -27,9 +27,10 @@ function PrivacyPolicy() {
             active, plus any HSR UIDs you've verified ownership of.
           </li>
           <li>
-            <span className="text-white">In your browser only (localStorage), never sent to us:</span> display
+            <span className="text-white">In your browser only (localStorage):</span> display
             preferences (theme, background, relic/build view options) and a short list of recently searched
-            HSR UIDs, so they're there next time you open the site. This never leaves your device.
+            HSR UIDs, so they're there next time you open the site. The list itself stays on your device. Opening
+            a player from it asks our server for that player, like any search.
           </li>
         </ul>
 
@@ -40,10 +41,14 @@ function PrivacyPolicy() {
           personal data about you.
         </p>
 
-        <h2 className="afacad-semi-bold text-white text-xl mt-8 mb-2">No selling, no sharing, no third parties</h2>
+        <h2 className="afacad-semi-bold text-white text-xl mt-8 mb-2">No selling, no sharing</h2>
         <p className="mb-4">
           Nothing collected here is sold, shared, or handed to third-party advertisers or analytics
           services, because there aren't any integrated into this site.
+        </p>
+        <p className="mb-4">
+          Two outside services do see your IP address, because your browser loads files from them: fonts come
+          from Google Fonts, and character and relic pictures come from Enka.Network.
         </p>
 
         <h2 className="afacad-semi-bold text-white text-xl mt-8 mb-2">Questions</h2>

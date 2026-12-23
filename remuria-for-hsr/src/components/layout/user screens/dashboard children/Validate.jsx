@@ -9,7 +9,7 @@ import axios from 'axios';
 import { fetchBindings } from '../../../../store/bindingsSlice';
 
 const GAME = 'hsr';
-const VERIFY_COOLDOWN = 30;
+const VERIFY_COOLDOWN = 60; // Enka keeps a profile for about a minute
 
 function Validate() {
   const dispatch = useDispatch();
@@ -19,7 +19,7 @@ function Validate() {
 
   const [code, setCode] = useState(null);
   const [step, setStep] = useState('input'); // 'input' | 'code' | 'verified'
-  const [verifyError, setVerifyError] = useState(false);
+  const [verifyError, setVerifyError] = useState(null); // the text to show
   const [isGenerating, setIsGenerating] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [verifyTimeout, setVerifyTimeout] = useState(0);
@@ -48,7 +48,7 @@ function Validate() {
 
   async function handleGenerate() {
     setIsGenerating(true);
-    setVerifyError(false);
+    setVerifyError(null);
     try {
       const res = await axios.get(
         `${import.meta.env.VITE_AUTH_API_URL}/api/binding-code/generate`,
@@ -69,7 +69,7 @@ function Validate() {
     setIsVerifyButtonActive(false);
     setVerifyTimeout(-VERIFY_COOLDOWN);
     setIsVerifying(true);
-    setVerifyError(false);
+    setVerifyError(null);
     try {
       const res = await axios.get(
         `${import.meta.env.VITE_AUTH_API_URL}/api/binding-code/verify`,
@@ -79,11 +79,11 @@ function Validate() {
         setStep('verified');
         dispatch(fetchBindings());
       } else {
-        setVerifyError(true);
+        setVerifyError('Verification failed — make sure the code is saved in your bio, then try again.');
       }
     } catch (e) {
       console.error('Verify failed:', e);
-      setVerifyError(true);
+      setVerifyError('Your profile could not be checked right now. This says nothing about your code — please try again in a minute.');
     } finally {
       setIsVerifying(false);
       setIsVerifyButtonActive(true);
@@ -215,7 +215,7 @@ function Validate() {
               >
                 {verifyError && (
                   <p className="afacad-light text-red-400 text-sm">
-                    Verification failed — make sure the code is saved in your bio, then try again.
+                    {verifyError}
                   </p>
                 )}
 
