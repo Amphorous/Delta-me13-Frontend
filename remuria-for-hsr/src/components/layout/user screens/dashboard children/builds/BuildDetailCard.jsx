@@ -4,8 +4,9 @@ import { motion, useMotionValue, useSpring, useTransform, animate } from 'framer
 import { CgSpinner } from 'react-icons/cg';
 import { FaRegFaceAngry } from 'react-icons/fa6';
 import tinycolor from 'tinycolor2';
-import { characterIconUrl, enkaUiUrl, getSkinList, pathIconUrl, elementIconUrl, weaponNameFontOptionsForLocale, FONT_OPTIONS_BY_LOCALE, defaultBuildStatFontClass, defaultBuildStatValueFontClass, fetchStatNames, deriveDisplayStats, statIconGetter } from './buildConstants';
-import useCutinGradient from './useCutinGradient';
+import { characterIconUrl, enkaUiUrl, getSkinList, pathIconUrl, elementIconUrl, weaponNameFontOptionsForLocale, FONT_OPTIONS_BY_LOCALE, NAME_FONT_CLASS_BY_LOCALE, defaultBuildStatFontClass, defaultBuildStatValueFontClass, fetchStatNames, deriveDisplayStats, statIconGetter } from './buildConstants';
+import useCardStops from './useCardStops';
+import { characterTitle } from '../../../../../utils/phoneBuilds';
 import { useTranslatedHash } from '../../../../../utils/hashTranslation';
 import { rarityTextColor } from '../../../../../utils/rarityColors';
 import { selectRankIconShimmer, selectHideBuildIdentity, selectBuildCardStarfield, selectNameOverflowScrollMode, selectWeaponNameFontClass, selectBuildStatFontClass, selectBuildStatValueFontClass } from '../../../../../store/settingsSlice';
@@ -189,16 +190,6 @@ const CUTIN_NUDGE_BY_AVATAR = {
 // the strip centring) is completely unaffected.
 const CUTIN_ZOOM = 1.1;
 
-const GRADIENT_OVERRIDE_BY_AVATAR = {
-  1220: ['#2fb8a8', '#1f8d84', '#12615e', '#073634'], // turquoise green-blue
-  1301: ['#6b1f2a', '#4a141d', '#2a0a10', '#080304'], // deep wine red -> black
-  1408: ['#94a3b8', '#475569', '#1e293b', '#020617'], // cool gray -> black
-  1414: ['#14746b', '#0d4e47', '#082e2a', '#020806'], // deep jade-teal -> black (robe/sash, not the gold backdrop motif)
-  1415: ['#16245c', '#3f2b7d', '#83377f', '#c25585'], // deep blue -> pink
-  1510: ['#350403', '#6a0706', '#6a0706', '#9f0b09'], // himkin 000100
-  //1510: ['#350403', '#6a0706', '#9f0b09', '#d30e0c'], // himkin 000100
-};
-
 const STARFIELD_AVATAR_ID = 1510;
 const STARFIELD_COUNT = 2000;
 const STARFIELD_MIN_SIZE = 1.5; // px
@@ -344,14 +335,6 @@ function useWatermarkTextTransform(text, fontSize, fontFamily, dep) {
   return transform;
 }
 
-// Post-extraction tone adjustments for characters whose extracted HUE is right
-// but the tone is off — full overrides above are for when the hue itself is
-// wrong. Applied per stop to the sampled gradient.
-const GRADIENT_ADJUST_BY_AVATAR = {
-  1412: { saturate: 16, darken: 18 }, // deeper and darker (bumped twice now)
-  1506: { saturate: 6, darken: 22 },  // considerably darken, then deepened further
-};
-
 // Fixed STATS/ORNAMENTS watermark colour override per avatar. Skills is untouched.
 const WATERMARK_GOLD_BY_AVATAR = {
   1510: '#B8860B',
@@ -359,24 +342,6 @@ const WATERMARK_GOLD_BY_AVATAR = {
 
 // Avatars whose stat row bars are darker and more opaque than normal, even more so on hover.
 const DARK_STAT_ROW_AVATARS = new Set(['1510', '1415']);
-
-// League Gothic/Holiday are Latin display faces with no glyphs for these
-// scripts, so locales that need them get a single substitute layer instead
-// of the two-layer Latin treatment (see the name JSX below) — a different
-// face per locale rather than one shared font, since JP/KR/CN/TW/TH/RU don't
-// share a script and no single face covers all of them well. This same map
-// also decides which locales fall back to barcoding the raw name hash
-// instead of the translated name (see the barcode JSX further down) — none
-// of these scripts (Cyrillic included — Russian genuinely isn't recognised by
-// Libre Barcode 39 either) render as recognisable barcode stripes.
-const NAME_FONT_CLASS_BY_LOCALE = {
-  jp: 'dotgothic16-font',
-  kr: 'gasoek-one-font',
-  cn: 'liu-jian-mao-cao-font',
-  tw: 'liu-jian-mao-cao-font',
-  th: 'pattaya-font',
-  ru: 'press-start-2p-font',
-};
 
 // Stat row glass box accent colour, keyed by stat type substring.
 function statRowAccentColor(type) {
@@ -586,12 +551,7 @@ function BuildDetailCard({ build, skinIndex = 0, onPathFilterClick, onElementFil
   // unlike BuildScrollItem's strip label, this vertical treatment is meant to
   // read as the character's title card, not whichever build is selected.
   const avatarName = useTranslatedHash(build?.avatarInfo?.AvatarNameHash);
-  // Dan Heng's alternate forms translate as "Dan Heng <separator glyph>
-  // <Subtitle>" (e.g. "Dan Heng • Imbibitor Lunae") — show just the
-  // distinguishing subtitle, not the "Dan Heng" prefix or its separator.
-  // Plain "Dan Heng" (no subtitle) has nothing to extract, so it's untouched.
-  const danHengSubtitle = avatarName?.match(/Dan Heng[^A-Za-z]*([A-Za-z][A-Za-z\s]*)$/)?.[1]?.trim();
-  const nameText = danHengSubtitle || avatarName;
+  const nameText = characterTitle(avatarName);
   // Libre Barcode 39 only has glyphs for Latin letters/digits — separators,
   // accents, and any other special characters in the translated name (e.g.
   // "Dan Heng • Imbibitor Lunae") render as missing-glyph boxes instead of
@@ -627,20 +587,7 @@ function BuildDetailCard({ build, skinIndex = 0, onPathFilterClick, onElementFil
   // with centre-weighted extraction. The round/side icon crops tight on the
   // character, so its vote reflects their identity colours — same source
   // family the scroll strip samples, which gets these colours right.
-  // Overridden avatars skip sampling entirely (null src is the hook's no-op),
-  // but the hook itself is still called unconditionally to keep hook order stable.
-  const overrideStops = GRADIENT_OVERRIDE_BY_AVATAR[build?.avatarId] ?? null;
-  const extractedStops = useCutinGradient(overrideStops ? null : avatarIconSrc);
-  const adjust = GRADIENT_ADJUST_BY_AVATAR[build?.avatarId];
-  const adjustedStops = (adjust && extractedStops)
-    ? extractedStops.map((stop) => {
-        let c = tinycolor(stop);
-        if (adjust.saturate) c = c.saturate(adjust.saturate);
-        if (adjust.darken) c = c.darken(adjust.darken);
-        return c.toHexString();
-      })
-    : extractedStops;
-  const gradientStops = overrideStops ?? adjustedStops ?? FALLBACK_GRADIENT_STOPS;
+  const gradientStops = useCardStops(build?.avatarId, avatarIconSrc) ?? FALLBACK_GRADIENT_STOPS;
   const gradientCss = `linear-gradient(to right, ${gradientStops.join(', ')})`;
   // STATS/ORNAMENTS base colour, normally the darkest extracted stop, overridden per avatar for some characters.
   const statsBaseColor = WATERMARK_GOLD_BY_AVATAR[build?.avatarId] ?? gradientStops[gradientStops.length - 1];

@@ -17,6 +17,8 @@ import { subsequenceMatch } from '../../../../../utils/fuzzyMatch';
 import { resolveRubyText } from '../../../../../utils/hashTranslation';
 import { toggleSetting, selectHideBuildIdentity, selectJpKanjiMode } from '../../../../../store/settingsSlice';
 import { selectLoc } from '../../../../../store/localisationSlice';
+import PhoneBuilds from '../../../../phone/builds/PhoneBuilds';
+import { useIsPhone } from '../../../../useIsPhone';
 import loadFail from '../../../../../assets/Loading Failed.png';
 
 // Widths of the two Builds-tab panels — edit either independently to try different
@@ -24,7 +26,7 @@ import loadFail from '../../../../../assets/Loading Failed.png';
 // is just empty gap; `justify-between` below pins the strip left and the card right.
 const DETAIL_CARD_WIDTH = '75%';
 
-function DashboardBuilds() {
+function ComputerBuilds() {
   const uid = useLocation().pathname.split("/")[2];
   const { refreshKey, bumpRefresh } = useOutletContext() || {};
   const dispatch = useDispatch();
@@ -646,6 +648,11 @@ function DashboardBuilds() {
       )}
     </div>
   );
+}
+
+// Each layout loads its own builds: a page at a time on a computer, all of them on a phone.
+function DashboardBuilds() {
+  return useIsPhone() ? <PhoneBuilds /> : <ComputerBuilds />;
 }
 
 export default DashboardBuilds;

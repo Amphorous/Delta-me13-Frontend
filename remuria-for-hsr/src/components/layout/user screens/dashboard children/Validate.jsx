@@ -7,12 +7,15 @@ import { MdVerified } from 'react-icons/md';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
 import { fetchBindings } from '../../../../store/bindingsSlice';
+import PhoneVerify from '../../../phone/PhoneVerify';
+import { useIsPhone } from '../../../useIsPhone';
 
 const GAME = 'hsr';
 const VERIFY_COOLDOWN = 60; // Enka keeps a profile for about a minute
 
 function Validate() {
   const dispatch = useDispatch();
+  const isPhone = useIsPhone();
   const authStatus = useSelector(state => state.auth);
   const bindings = useSelector(state => state.bindings);
   const { uid } = useParams();
@@ -20,6 +23,7 @@ function Validate() {
   const [code, setCode] = useState(null);
   const [step, setStep] = useState('input'); // 'input' | 'code' | 'verified'
   const [verifyError, setVerifyError] = useState(null); // the text to show
+  const [generateFailed, setGenerateFailed] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [verifyTimeout, setVerifyTimeout] = useState(0);
@@ -48,6 +52,7 @@ function Validate() {
 
   async function handleGenerate() {
     setIsGenerating(true);
+    setGenerateFailed(false);
     setVerifyError(null);
     try {
       const res = await axios.get(
@@ -59,6 +64,7 @@ function Validate() {
       setStep('code');
     } catch (e) {
       console.error('Generate failed:', e);
+      setGenerateFailed(true);
     } finally {
       setIsGenerating(false);
     }
@@ -89,6 +95,15 @@ function Validate() {
       setIsVerifyButtonActive(true);
     }
   }
+
+  if (isPhone) return (
+    <PhoneVerify
+      uid={uid} loggedIn={!!authStatus?.authenticated} linked={isAlreadyValidated || step === 'verified'}
+      code={step === 'code' ? code : null} wait={Math.max(0, -verifyTimeout)} verifying={isVerifying} generating={isGenerating}
+      error={generateFailed ? 'No code could be made right now. Please try again in a minute.' : verifyError}
+      onGenerate={handleGenerate} onVerify={handleVerify}
+    />
+  );
 
   if (!authStatus?.authenticated) {
     return (

@@ -92,12 +92,16 @@ a.ph-credit { text-decoration: underline; text-underline-offset: 2px; }
 .ph-filters .ph-word { flex: none; padding: 0 8px; font-weight: 700; font-size: 14px; border-left: 1px solid #ffffff40; white-space: nowrap; }
 
 /* the panel that slides up from the bottom */
-.ph-sheet { position: fixed; inset: auto 0 0; width: 100%; max-width: 100%; max-height: 75dvh; margin: 0; padding: 0; border: 0; border-top: 1px solid #ffffff33; border-radius: 22px 22px 0 0; background: var(--ticket); color: #fff; font: 400 15px/1.25 "Afacad", sans-serif; overflow: hidden; }
-.ph-sheet[open] { display: flex; animation: ph-up .25s cubic-bezier(.2,.8,.2,1); }
-.ph-sheet::backdrop { background: #000000a6; }
-@keyframes ph-up { from { transform: translateY(100%); } }
-.ph-sheet > div { display: flex; flex-direction: column; gap: 12px; width: 100%; min-height: 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); }
-.ph-sheet header { display: flex; align-items: center; justify-content: space-between; font-size: 18px; font-weight: 700; }
+.ph-sheet { position: fixed; inset: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; background: none; color: #fff; font: 400 15px/1.25 "Afacad", sans-serif; overflow: clip; }
+.ph-sheet::backdrop { background: none; }
+.ph-veil { position: absolute; inset: 0; background: #000000a6; }
+/* 60px hang below the screen, so the spring never shows a gap there */
+.ph-panel { position: absolute; left: 0; right: 0; bottom: -60px; max-height: calc(86dvh + 60px); display: flex; flex-direction: column; gap: 12px; padding: 0 16px calc(76px + env(safe-area-inset-bottom)); border-top: 1px solid #ffffff4d; border-radius: 24px 24px 0 0; background: var(--ticket); }
+.ph-grab { flex: none; display: grid; place-items: center; height: 24px; margin: 0 -16px -12px; cursor: grab; touch-action: none; }
+.ph-grab::before { content: ""; width: 42px; height: 5px; border-radius: 9px; background: #ffffff59; }
+.ph-panel > header { flex: none; display: flex; align-items: center; justify-content: space-between; font: 400 32px/1 "League Gothic", sans-serif; }
+.ph-panel > footer { flex: none; display: flex; gap: 8px; margin: 0 -16px; padding: 12px 16px 0; border-top: 2px dashed #ffffff4d; }
+.ph-panel > footer > :last-child { flex: 1; }
 .ph-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; overflow-y: auto; min-height: 0; }
 .ph-options button, .ph-choice button { min-height: 44px; padding: 0 8px; border-radius: 10px; background: #ffffff1a; }
 .ph-options button[aria-pressed=true], .ph-choice button[aria-pressed=true] { background: var(--ticket-button); font-weight: 700; }
@@ -107,4 +111,4 @@ a.ph-credit { text-decoration: underline; text-underline-offset: 2px; }
 .ph-results > button[aria-pressed=true] { color: #fcd34d; font-weight: 700; }
 .ph-stars { min-height: 40px; padding: 0 10px; border-radius: 9px; background: #ffffff1a; color: #fcd34d; }
 
-@media (prefers-reduced-motion: reduce) { .ph-tabs a { transition: none; } .ph-sheet[open], .ph-wait { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ph-tabs a { transition: none; } .ph-wait { animation: none; } }

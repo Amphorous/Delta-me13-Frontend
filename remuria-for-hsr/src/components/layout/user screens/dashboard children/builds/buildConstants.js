@@ -260,3 +260,21 @@ export function defaultBuildStatFontClass(locale) {
 export function defaultBuildStatValueFontClass(locale) {
   return FONT_OPTIONS_BY_LOCALE[locale]?.[0]?.value ?? 'afacad-bold';
 }
+
+// League Gothic/Holiday are Latin display faces with no glyphs for these
+// scripts, so locales that need them get a single substitute layer instead
+// of the two-layer Latin treatment (see the name JSX below) — a different
+// face per locale rather than one shared font, since JP/KR/CN/TW/TH/RU don't
+// share a script and no single face covers all of them well. This same map
+// also decides which locales fall back to barcoding the raw name hash
+// instead of the translated name (see the barcode JSX further down) — none
+// of these scripts (Cyrillic included — Russian genuinely isn't recognised by
+// Libre Barcode 39 either) render as recognisable barcode stripes.
+export const NAME_FONT_CLASS_BY_LOCALE = {
+  jp: 'dotgothic16-font',
+  kr: 'gasoek-one-font',
+  cn: 'liu-jian-mao-cao-font',
+  tw: 'liu-jian-mao-cao-font',
+  th: 'pattaya-font',
+  ru: 'press-start-2p-font',
+};
