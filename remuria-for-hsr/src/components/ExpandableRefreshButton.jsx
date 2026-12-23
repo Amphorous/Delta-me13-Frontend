@@ -22,7 +22,7 @@
  *
  * Visual states (in priority order):
  *   1. loading=true        → spinning icon, non-interactive
- *   2. showDone (internal) → green "Done" pill, auto-clears after 1.5s
+ *   2. showDone (internal) → green "Done" pill, auto-clears after 1.5s (not when failed)
  *   3. enabled=false       → "{countdown}s" with static icon, cursor-not-allowed
  *   4. enabled=true        → expandable hover pill (idle)
  */
@@ -39,7 +39,7 @@ const FADE = {
     transition: { duration: 0.2, ease: 'easeInOut' },
 };
 
-function ExpandableRefreshButton({ onClick, enabled, loading = false, countdown, label = "Refresh", icon = <IoMdRefresh /> }) {
+function ExpandableRefreshButton({ onClick, enabled, loading = false, failed = false, countdown, label = "Refresh", icon = <IoMdRefresh /> }) {
     const [hovered, setHovered] = useState(false);
     const [isPressed, setIsPressed] = useState(false);
     const measureRef = useRef(null);
@@ -63,14 +63,14 @@ function ExpandableRefreshButton({ onClick, enabled, loading = false, countdown,
     }, [label]);
 
     useEffect(() => {
-        if (prevLoading.current && !loading) {
+        if (prevLoading.current && !loading && !failed) {
             setShowDone(true);
             const timer = setTimeout(() => setShowDone(false), 1500);
             prevLoading.current = loading;
             return () => clearTimeout(timer);
         }
         prevLoading.current = loading;
-    }, [loading]);
+    }, [loading, failed]);
 
     return (
         <>

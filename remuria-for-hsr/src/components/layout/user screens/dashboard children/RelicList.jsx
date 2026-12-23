@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { FaStar } from "react-icons/fa";
 import headIcon from "../../../../assets/relicIcons/IconRelicHead.png"
 import handsIcon from "../../../../assets/relicIcons/IconRelicHands.png"
@@ -6,27 +6,10 @@ import bodyIcon from "../../../../assets/relicIcons/IconRelicBody.png"
 import footIcon from "../../../../assets/relicIcons/IconRelicFoot.png"
 import neckIcon from "../../../../assets/relicIcons/IconRelicNeck.png"
 import goodsIcon from "../../../../assets/relicIcons/IconRelicGoods.png"
-import { useSelector } from "react-redux";
-import { selectLoc } from '../../../../store/localisationSlice';
-import axios from 'axios';
-import iconAttack from "../../../../assets/downloaded_icons/IconAttack.png"
-import iconBreakUp from "../../../../assets/downloaded_icons/IconBreakUp.png"
-import iconCriticalChance from "../../../../assets/downloaded_icons/IconCriticalChance.png"
-import iconCriticalDamage from "../../../../assets/downloaded_icons/IconCriticalDamage.png"
-import iconDefence from "../../../../assets/downloaded_icons/IconDefence.png"
-import iconFireAddedRatio from "../../../../assets/downloaded_icons/IconFireAddedRatio.png"
-import iconIceAddedRatio from "../../../../assets/downloaded_icons/IconIceAddedRatio.png"
-import iconImaginaryAddedRatio from "../../../../assets/downloaded_icons/IconImaginaryAddedRatio.png"
-import iconJoy from "../../../../assets/downloaded_icons/IconJoy.png"
-import iconMaxHP from "../../../../assets/downloaded_icons/IconMaxHP.png"
-import iconPhysicalAddedRatio from "../../../../assets/downloaded_icons/IconPhysicalAddedRatio.png"
-import iconQuantumAddedRatio from "../../../../assets/downloaded_icons/IconQuantumAddedRatio.png"
-import iconSpeed from "../../../../assets/downloaded_icons/IconSpeed.png"
-import iconStatusProbability from "../../../../assets/downloaded_icons/IconStatusProbability.png"
-import iconStatusResistance from "../../../../assets/downloaded_icons/IconStatusResistance.png"
-import iconThunderAddedRatio from "../../../../assets/downloaded_icons/IconThunderAddedRatio.png"
-import iconWindAddedRatio from "../../../../assets/downloaded_icons/IconWindAddedRatio.png"
-import iconSPRatio from "../../../../assets/downloaded_icons/IconSPRatio.png"
+import { statIconGetter } from './relicConstants';
+import { relicCV } from '../../../../utils/relicStats';
+import { isWithinLastDay } from '../../../../utils/dates';
+import { statShortName } from '../../../../utils/statNames';
 
 export const SHIMMER_CSS = `
 @keyframes cv-shimmer-sweep {
@@ -54,23 +37,6 @@ export const SHIMMER_CSS = `
 .cv-glow-gold { text-shadow: 0 0 8px rgba(234,179,8,0.85),  0 0 18px rgba(234,179,8,0.4);  }
 `;
 
-function isRelicNew(creationDate) {
-    if (!creationDate) return false;
-    const created = new Date(creationDate);
-    return (Date.now() - created.getTime()) < 24 * 60 * 60 * 1000;
-}
-
-function calcCV(relic) {
-    let critRate = 0, critDmg = 0;
-    (relic.subAffixes || []).forEach(sub => {
-        if (!sub) return;
-        const t = sub.type.toLowerCase();
-        if (t.includes('criticalchance')) critRate = sub.value * 100;
-        if (t.includes('criticaldamage')) critDmg = sub.value * 100;
-    });
-    return 2 * critRate + critDmg;
-}
-
 function cvClass(cv, shimmer) {
     const base = 'afacad-bold text-sm';
     if (cv >= 40) return `${shimmer ? 'cv-shimmer-red' : 'text-red-400'} cv-glow-red ${base}`;
@@ -80,32 +46,7 @@ function cvClass(cv, shimmer) {
     return `text-blue-400 ${base}`;
 }
 
-function RelicList({ info, relicPageNumber, twoColumn, showCV, cvShimmer, onStatClick, sortBy, onFilterClick, activeFilter, activeTypeFilter }) {
-
-    const [localisedRelicName, setLocalisedRelicName] = useState([]);
-    const [localisedSetName, setLocalisedSetName] = useState([]);
-    const selectedLoc = useSelector(selectLoc);
-
-    useEffect(() => {
-        if (!info || info.length === 0) return;
-
-        const fetchLocalisationInfo = async () => {
-            const promises = info.map((record) => {
-                if (record?.relic) {
-                    return axios.get(`${import.meta.env.VITE_TRANSLATION_API_URL}/hsr/relic-info/${selectedLoc}/${record.relic.tid}`)
-                        .then((res) => ({ relicName: res.data.ArtifactName, setName: res.data.SetName }))
-                        .catch(() => ({ relicName: "Unknown", setName: "Unknown" }));
-                }
-                return Promise.resolve({ relicName: "", setName: "" });
-            });
-
-            const results = await Promise.all(promises);
-            setLocalisedRelicName(results.map(r => r.relicName));
-            setLocalisedSetName(results.map(r => r.setName));
-        };
-
-        fetchLocalisationInfo();
-    }, [selectedLoc, info]);
+function RelicList({ info, relicNames, relicPageNumber, twoColumn, showCV, cvShimmer, onStatClick, sortBy, onFilterClick, activeFilter, activeTypeFilter }) {
 
     function imageGetter(metaArray) {
         if (metaArray) return `https://enka.network/ui/hsr/SpriteOutput/ItemIcon/RelicIcons/IconRelic_${metaArray[1]}_${metaArray[2]}.png`;
@@ -141,52 +82,6 @@ function RelicList({ info, relicPageNumber, twoColumn, showCV, cvShimmer, onStat
             case "4": return "text-blue-200/80";
             case "3": return "text-gray-200/80";
         }
-    }
-
-    function statImageGetter(statType) {
-        const t = statType.toLowerCase();
-        if (t.includes("attack"))                 return iconAttack;
-        if (t.includes("break"))                  return iconBreakUp;
-        if (t.includes("criticalchance"))         return iconCriticalChance;
-        if (t.includes("criticaldamage"))         return iconCriticalDamage;
-        if (t.includes("defence"))                return iconDefence;
-        if (t.includes("fireaddedratio"))         return iconFireAddedRatio;
-        if (t.includes("iceaddedratio"))          return iconIceAddedRatio;
-        if (t.includes("imaginaryaddedratio"))    return iconImaginaryAddedRatio;
-        if (t.includes("joy"))                    return iconJoy;
-        if (t.includes("hp") || t.includes("heal")) return iconMaxHP;
-        if (t.includes("physicaladdedratio"))     return iconPhysicalAddedRatio;
-        if (t.includes("quantumaddedratio"))      return iconQuantumAddedRatio;
-        if (t.includes("speed"))                  return iconSpeed;
-        if (t.includes("statusprobability"))      return iconStatusProbability;
-        if (t.includes("statusresistance"))       return iconStatusResistance;
-        if (t.includes("thunderaddedratio"))      return iconThunderAddedRatio;
-        if (t.includes("windaddedratio"))         return iconWindAddedRatio;
-        if (t.includes("sp"))                     return iconSPRatio;
-    }
-
-    function statNameGetter(statType) {
-        const t = statType.toLowerCase();
-        if (t.includes("criticaldamage"))         return "CRIT DMG";
-        if (t.includes("criticalchance"))         return "CRIT Rate";
-        if (t.includes("attack"))                 return "ATK";
-        if (t.includes("break"))                  return "Break";
-        if (t.includes("defence"))                return "DEF";
-        if (t.includes("fireaddedratio"))         return "Fire";
-        if (t.includes("iceaddedratio"))          return "Ice";
-        if (t.includes("imaginaryaddedratio"))    return "Imaginary";
-        if (t.includes("heal"))                   return "Healing";
-        if (t.includes("joy"))                    return "Elation";
-        if (t.includes("hp"))                     return "HP";
-        if (t.includes("physicaladdedratio"))     return "Physical";
-        if (t.includes("quantumaddedratio"))      return "Quantum";
-        if (t.includes("speed"))                  return "SPD";
-        if (t.includes("statusprobability"))      return "Eff Hit";
-        if (t.includes("statusresistance"))       return "Eff RES";
-        if (t.includes("thunderaddedratio"))      return "Lightning";
-        if (t.includes("windaddedratio"))         return "Wind";
-        if (t.includes("sp"))                     return "Energy";
-        return "";
     }
 
     function inlineStatValue(statValue, statType) {
@@ -234,7 +129,7 @@ function RelicList({ info, relicPageNumber, twoColumn, showCV, cvShimmer, onStat
                         if (!record || !record.relic) return null;
                         const relic = record.relic;
                         const metaArray = relic.tid ? metaArrayGetter(relic.tid) : [];
-                        const cv = showCV ? calcCV(relic) : 0;
+                        const cv = showCV ? relicCV(relic) : 0;
 
                         const hasSortedStat = sortBy && sortBy !== 'CV' && (
                             relic.mainType === sortBy ||
@@ -260,7 +155,7 @@ function RelicList({ info, relicPageNumber, twoColumn, showCV, cvShimmer, onStat
                                 <div className='w-10 shrink-0 relative py-2'>
                                     <img src={imageGetter(metaArray)} alt=""
                                          className="w-10 h-10 object-contain cursor-pointer"
-                                         onClick={() => onFilterClick?.('tid', relic.tid, localisedRelicName[index])}
+                                         onClick={() => onFilterClick?.('tid', relic.tid, relicNames.get(relic.tid)?.relicName)}
                                     />
                                     <img src={relicIconGetter(metaArray)} alt=""
                                          className={`absolute bottom-1.5 right-0 w-4 h-4 object-contain bg-black/40 rounded-full p-0.5 cursor-pointer transition ${activeTypeFilter?.value === metaArray[2] ? 'opacity-100 ring-1 ring-[var(--accent-muted)]' : 'opacity-60 hover:opacity-100'}`}
@@ -272,16 +167,16 @@ function RelicList({ info, relicPageNumber, twoColumn, showCV, cvShimmer, onStat
                                 <div className='w-52 shrink-0 min-w-0 py-2.5'>
                                     <div className='flex items-center gap-1.5'>
                                         <p className={`afacad-bold text-base leading-tight truncate cursor-pointer transition ${activeFilter?.field === 'tid' && activeFilter?.value === relic.tid ? 'text-[var(--accent-muted)]' : 'text-white hover:text-[var(--accent-muted)]'}`}
-                                           onClick={() => onFilterClick?.('tid', relic.tid, localisedRelicName[index])}
-                                        >{localisedRelicName[index]}</p>
-                                        {isRelicNew(relic.creationDate) && (
+                                           onClick={() => onFilterClick?.('tid', relic.tid, relicNames.get(relic.tid)?.relicName)}
+                                        >{relicNames.get(relic.tid)?.relicName}</p>
+                                        {isWithinLastDay(relic.creationDate) && (
                                             <span className='bg-amber-900/90 border border-amber-500/40 rounded px-1 py-px afacad-bold text-[9px] leading-none text-amber-200 shrink-0'
                                                   style={{ boxShadow: '0 0 6px rgba(245,158,11,0.4), 0 0 14px rgba(245,158,11,0.15)' }}>NEW</span>
                                         )}
                                     </div>
                                     <p className={`afacad-light text-xs truncate mt-0.5 cursor-pointer transition ${activeFilter?.field === 'setName' && activeFilter?.value === relic.setName ? 'text-[var(--accent-muted)]' : 'text-white/40 hover:text-[var(--accent-muted)]'}`}
-                                       onClick={() => onFilterClick?.('setName', relic.setName, localisedSetName[index])}
-                                    >{localisedSetName[index]}</p>
+                                       onClick={() => onFilterClick?.('setName', relic.setName, relicNames.get(relic.tid)?.setName)}
+                                    >{relicNames.get(relic.tid)?.setName}</p>
                                 </div>
 
                                 {/* level */}
@@ -294,8 +189,8 @@ function RelicList({ info, relicPageNumber, twoColumn, showCV, cvShimmer, onStat
                                     className={`w-44 shrink-0 flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer transition ${sortBy === relic.mainType ? 'bg-[var(--accent-bg-40)] ring-1 ring-[var(--accent-border-30)]' : 'hover:bg-white/5'}`}
                                     onClick={() => onStatClick?.(relic.mainType)}
                                 >
-                                    <img src={statImageGetter(relic.mainType)} alt="" className="w-5 h-5 object-contain shrink-0" />
-                                    <span className='text-white/50 afacad-light text-sm whitespace-nowrap'>{statNameGetter(relic.mainType)}</span>
+                                    <img src={statIconGetter(relic.mainType)} alt="" className="w-5 h-5 object-contain shrink-0" />
+                                    <span className='text-white/50 afacad-light text-sm whitespace-nowrap'>{statShortName(relic.mainType)}</span>
                                     <span className='text-white afacad-bold text-sm whitespace-nowrap'>{inlineStatValue(relic.mainValue, relic.mainType)}</span>
                                 </div>
 
@@ -306,7 +201,7 @@ function RelicList({ info, relicPageNumber, twoColumn, showCV, cvShimmer, onStat
                                         return sub ? (
                                             <div
                                                 key={i}
-                                                title={`${statNameGetter(sub.type)} ${inlineStatValue(sub.value, sub.type)}`}
+                                                title={`${statShortName(sub.type)} ${inlineStatValue(sub.value, sub.type)}`}
                                                 className={`flex items-center gap-1.5 rounded-md px-2 py-1.5 w-[23%] min-w-0 shrink-0 cursor-pointer transition
                                                     ${sortBy === sub.type
                                                         ? 'bg-[var(--accent-bg-40)] ring-1 ring-[var(--accent-border-30)]'
@@ -314,8 +209,8 @@ function RelicList({ info, relicPageNumber, twoColumn, showCV, cvShimmer, onStat
                                                     }`}
                                                 onClick={() => onStatClick?.(sub.type)}
                                             >
-                                                <img src={statImageGetter(sub.type)} alt="" className="w-3.5 h-3.5 object-contain shrink-0" />
-                                                <span className='text-white/45 afacad-light text-xs whitespace-nowrap truncate flex-1'>{statNameGetter(sub.type)}</span>
+                                                <img src={statIconGetter(sub.type)} alt="" className="w-3.5 h-3.5 object-contain shrink-0" />
+                                                <span className='text-white/45 afacad-light text-xs whitespace-nowrap truncate flex-1'>{statShortName(sub.type)}</span>
                                                 <span className='text-white afacad-semi-bold text-xs whitespace-nowrap'>{inlineStatValue(sub.value, sub.type)}</span>
                                             </div>
                                         ) : (

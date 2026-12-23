@@ -3,13 +3,13 @@ import { fetchCsrfToken } from "./csrf";
 
 const BASE = `${import.meta.env.VITE_CELESTIA_API_URL}/build`;
 
-export async function getBuilds(uid, page, { filterByAvatarId, filterByPath, filterByElement, order } = {}) {
+export async function getBuilds(uid, page, { filterByAvatarId, filterByPath, filterByElement, order, signal } = {}) {
   const params = {};
   if (filterByAvatarId) params.filterByAvatarId = filterByAvatarId;
   if (filterByPath) params.filterByPath = filterByPath;
   if (filterByElement) params.filterByElement = filterByElement;
   if (order) params.order = order;
-  const res = await axios.get(`${BASE}/get-list/${uid}/${page}`, { params });
+  const res = await axios.get(`${BASE}/get-list/${uid}/${page}`, { params, signal });
   return res.data;
 }
 

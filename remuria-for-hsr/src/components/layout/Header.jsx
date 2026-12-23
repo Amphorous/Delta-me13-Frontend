@@ -1,11 +1,10 @@
-import React, { useState, useRef, useLayoutEffect, useEffect } from 'react';
+import React, { useState, useRef, useLayoutEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Hidden from './hover bar components/Hidden';
 import Unhidden from './hover bar components/Unhidden';
 import SignInHandle from './hover bar components/SignInHandle';
 import BreadCrumb from './breadcrumbs/BreadCrumb';
 import { Link } from 'react-router-dom';
-import { useSelector } from 'react-redux';
 
 function Header() {
   const [hovered, setHovered] = useState(false);
@@ -28,9 +27,6 @@ function Header() {
       setHovered(false);
     }, seconds * 1000);
   };
-
-  const focusedUserDetailsTestInHEader = useSelector( state => state.focusedUser );
-  //useEffect(()=>{console.log("Header reads the focusedUser as: ",focusedUserDetailsTestInHEader)}, [focusedUserDetailsTestInHEader])
 
   useLayoutEffect(() => {
     if (testRef.current) {

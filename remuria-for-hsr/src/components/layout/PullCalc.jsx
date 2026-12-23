@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import genshinIcon from '../../assets/genshin_icon.png';
 import honkerIcon from '../../assets/honker_icon.png';
 import GenshinPullCalcForm from './pull calc/GenshinPullCalcForm';
-import { WIDTH_CLASSES } from './Settings';
+import { WIDTH_CLASSES } from '../../utils/widthClasses';
 
 const GAMES = [
     { key: 'genshin', label: 'Genshin Impact', icon: genshinIcon },

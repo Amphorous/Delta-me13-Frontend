@@ -17,6 +17,8 @@ import { subsequenceMatch } from '../../../../../utils/fuzzyMatch';
 import { resolveRubyText } from '../../../../../utils/hashTranslation';
 import { toggleSetting, selectHideBuildIdentity, selectJpKanjiMode } from '../../../../../store/settingsSlice';
 import { selectLoc } from '../../../../../store/localisationSlice';
+import PhoneBuilds from '../../../../phone/builds/PhoneBuilds';
+import { useIsPhone } from '../../../../useIsPhone';
 import loadFail from '../../../../../assets/Loading Failed.png';
 
 // Widths of the two Builds-tab panels — edit either independently to try different
@@ -24,7 +26,7 @@ import loadFail from '../../../../../assets/Loading Failed.png';
 // is just empty gap; `justify-between` below pins the strip left and the card right.
 const DETAIL_CARD_WIDTH = '75%';
 
-function DashboardBuilds() {
+function ComputerBuilds() {
   const uid = useLocation().pathname.split("/")[2];
   const { refreshKey, bumpRefresh } = useOutletContext() || {};
   const dispatch = useDispatch();
@@ -130,21 +132,20 @@ function DashboardBuilds() {
     setSkinSelections(prev => ({ ...prev, [avatarId]: ((prev[avatarId] ?? 0) + 1) % skinCount }));
   }
 
-  async function loadBuilds() {
-    setBuildsInfo(null);
-    try {
-      const data = await getBuilds(uid, page, { filterByAvatarId, filterByPath, filterByElement, order: sortOrder });
-      setBuildsInfo(data.builds || []);
-      setHasMore(!!data.hasMore);
-    } catch {
-      setBuildsInfo('error');
-      setHasMore(false);
-    }
-  }
-
   useEffect(() => {
-    loadBuilds();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const request = new AbortController(); // stopped when the page, order or filter changes again
+    setBuildsInfo(null);
+    getBuilds(uid, page, { filterByAvatarId, filterByPath, filterByElement, order: sortOrder, signal: request.signal })
+      .then(data => {
+        setBuildsInfo(data.builds || []);
+        setHasMore(!!data.hasMore);
+      })
+      .catch(() => {
+        if (request.signal.aborted) return;
+        setBuildsInfo('error');
+        setHasMore(false);
+      });
+    return () => request.abort();
   }, [uid, page, sortOrder, filterByAvatarId, filterByPath, filterByElement, refreshKey]);
 
   const canGoPrev = page > 1;
@@ -220,6 +221,8 @@ function DashboardBuilds() {
     setBuildFilterInputText('');
   }
 
+  const escaped = useRef(false); // Escape leaves the box without applying anything
+
   function handleBuildFilterSubmit() {
     if (buildFilterSuggestions.length > 0) {
       applyBuildFilterSuggestion(buildFilterSuggestions[0]);
@@ -245,10 +248,10 @@ function DashboardBuilds() {
     setMutationError(null);
     try {
       await fn();
-      await loadBuilds();
-      bumpRefresh?.();
-    } catch {
-      setMutationError(`Failed to ${action} build.`);
+      bumpRefresh?.(); // loads the list again
+    } catch (err) {
+      // Celestia says why, for example that the name is taken
+      setMutationError(err.response?.data?.message || `Failed to ${action} build.`);
     } finally {
       setMutatingState(null);
     }
@@ -451,10 +454,13 @@ function DashboardBuilds() {
                   value={buildFilterInputText}
                   placeholder={buildFilterMode === 'path' ? 'path name...' : buildFilterMode === 'element' ? 'element name...' : 'character name...'}
                   onChange={handleBuildFilterInputChange}
-                  onBlur={() => { setTimeout(() => { handleBuildFilterSubmit(); }, 150); }}
+                  onBlur={() => {
+                    if (escaped.current) { escaped.current = false; return; }
+                    setTimeout(handleBuildFilterSubmit, 150);
+                  }}
                   onKeyDown={e => {
                     if (e.key === 'Enter') e.currentTarget.blur();
-                    if (e.key === 'Escape') { setBuildFilterInputText(''); setBuildFilterSuggestions([]); e.currentTarget.blur(); }
+                    if (e.key === 'Escape') { escaped.current = true; setBuildFilterInputText(''); setBuildFilterSuggestions([]); e.currentTarget.blur(); }
                   }}
                 />
               </div>
@@ -637,11 +643,16 @@ function DashboardBuilds() {
         <BuildManageModal
           uid={uid}
           onClose={() => setShowManageModal(false)}
-          onMutated={() => { loadBuilds(); bumpRefresh?.(); }}
+          onMutated={() => bumpRefresh?.()}
         />
       )}
     </div>
   );
+}
+
+// Each layout loads its own builds: a page at a time on a computer, all of them on a phone.
+function DashboardBuilds() {
+  return useIsPhone() ? <PhoneBuilds /> : <ComputerBuilds />;
 }
 
 export default DashboardBuilds;

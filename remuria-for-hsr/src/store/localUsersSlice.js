@@ -7,7 +7,8 @@ function loadFromLocalStorage(){
   try {
     const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
     const parsed = JSON.parse(stored);
-    return Array.isArray(parsed) ? parsed : [];
+    // Entries without a UID were saved by mistake during maintenance
+    return Array.isArray(parsed) ? parsed.filter(user => user?.uid) : [];
   } catch {
     return [];
   }
@@ -21,22 +22,20 @@ const localUsersSlice = createSlice({
   name: 'localUsers',
   initialState: loadFromLocalStorage(),
   reducers: {
-    setUsers: (state, action) => {
-      saveToLocalStorage(action.payload);
-      return action.payload;
-    },
-
     addOrReplaceUser: (state, action) => {
       const user = action.payload;
+      if (!user?.uid) return state;
       const filtered = state.filter(u => u.uid !== user.uid);
       const updated = [...filtered, user].slice(-1 * LOCAL_STORE_USER_COUNT);
       saveToLocalStorage(updated);
       return updated;
     },
 
-    clearUsers: () => {
-      saveToLocalStorage([]);
-      return [];
+    // Newer data for a player who is already in the list, without moving them
+    updateUser: (state, action) => {
+      const updated = state.map(u => u.uid === action.payload.uid ? action.payload : u);
+      saveToLocalStorage(updated);
+      return updated;
     },
 
     removeUser: (state, action) => {
@@ -49,5 +48,5 @@ const localUsersSlice = createSlice({
   }
 });
 
-export const { setUsers, addOrReplaceUser, clearUsers, removeUser } = localUsersSlice.actions;
+export const { addOrReplaceUser, updateUser, removeUser } = localUsersSlice.actions;
 export default localUsersSlice.reducer;

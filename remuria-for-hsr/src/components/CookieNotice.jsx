@@ -38,10 +38,11 @@ function CookieNotice() {
   }
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-[100] flex justify-center px-2">
+    <div className="fixed bottom-4 max-md:bottom-auto max-md:top-20 left-4 right-4 z-[100] flex justify-center px-2">
       <div className="max-w-2xl w-full bg-gray-900/75 backdrop-blur-md border border-white/20 rounded-2xl px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
         <p className="afacad-light text-white/85 text-sm flex-1">
-          the only cookie we use is the xsrf, which is kinda mandatory for security,
+          the only cookies we use are the xsrf one, which is kinda mandatory for security,
+          and one that keeps you signed in if you log in.
           rest assured, this is a demo app which im running from my raspberry pi,
           and i have no use or need for your personal info.{' '}
           <Link to="/legal-notice" className="text-[var(--accent-muted)] underline hover:text-[var(--accent-solid)] transition">

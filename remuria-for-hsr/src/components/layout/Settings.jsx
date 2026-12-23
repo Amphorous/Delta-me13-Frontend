@@ -8,6 +8,7 @@ import { toggleSetting, setBackgroundImage, setCardBackgroundImage, setTheme, se
 import { backgroundImages, cardBackgroundImages } from '../../assets/backgroundImages';
 import { selectLoc, setLoc } from '../../store/localisationSlice';
 import { weaponNameFontOptionsForLocale, defaultBuildStatFontClass, defaultBuildStatValueFontClass } from './user screens/dashboard children/builds/buildConstants';
+import { WIDTH_CLASSES } from '../../utils/widthClasses';
 
 // Section reads the active search query via context instead of a prop on
 // every <Section> call site — same search string, ~8 call sites, a prop
@@ -617,12 +618,6 @@ const WIDTH_OPTIONS = [
     { key: 'md', label: 'Medium' },
     { key: 'lg', label: 'Large' },
 ];
-
-export const WIDTH_CLASSES = {
-    sm: 'max-w-2xl',
-    md: 'max-w-7xl',
-    lg: 'max-w-none',
-};
 
 function SettingsWidthSelector() {
     const dispatch = useDispatch();

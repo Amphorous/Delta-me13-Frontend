@@ -1,0 +1,52 @@
+/* Home on a phone: the ticket printer. The slit is drawn on the machine, and the ticket is a layer above it that starts at the slit. */
+.hp-page { overflow: hidden auto; scrollbar-width: none; }
+.hp-machine { position: relative; flex: none; width: calc(100% - 32px); max-width: 480px; margin: 4px auto 0; padding: 7px 7px 30px; border-radius: 18px; background: linear-gradient(#ffffff14, #ffffff05), var(--ticket); border: 1px solid #ffffff33; box-shadow: 0 5px 12px #0008; }
+.hp-search { display: flex; align-items: center; gap: 8px; height: 50px; padding: 0 3px 0 14px; border-radius: 12px; background: #00000073; border: 1px solid #ffffff2e; }
+.hp-search:focus-within { border-color: #fff; }
+.hp-search > input { flex: 1; min-width: 0; height: 100%; background: none; font-size: 17px; letter-spacing: .04em; }
+.ph-page .hp-search > input:focus-visible { outline: none; } /* the whole field lights up instead */
+.hp-search > input::placeholder { color: #cfc6be; opacity: 1; letter-spacing: 0; }
+.hp-search > button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; background: #ffffff1f; }
+.hp-search > .hp-find { background: var(--ticket-button); }
+.hp-slit { position: absolute; inset: auto 10px 10px; height: 10px; border-radius: 9px; background: #050404; box-shadow: inset 0 2px 4px #000, 0 1px 0 #ffffff47; }
+.hp-slit::after { content: ""; position: absolute; inset: 0; border-radius: 9px; box-shadow: 0 0 10px 1px var(--accent-muted), inset 0 0 6px var(--accent-muted); opacity: 0; transition: opacity .3s; }
+.hp-busy .hp-slit::after { animation: hp-glow .7s ease-in-out infinite alternate; }
+@keyframes hp-glow { from { opacity: .25; } to { opacity: 1; } }
+
+/* everything above the slit is cut off, the other sides stay open for tickets that fly away */
+.hp-out { position: relative; z-index: 4; flex: 1 0 300px; width: calc(100% - 60px); max-width: 440px; margin: -15px auto 0; clip-path: inset(0 -100vw -100vh); pointer-events: none; }
+.hp-roll, .hp-drag { position: absolute; inset: 0; }
+.hp-drag { pointer-events: auto; touch-action: pan-y; }
+.hp-ticket { height: 100%; display: flex; flex-direction: column; filter: drop-shadow(0 5px 7px #0009); user-select: none; -webkit-user-select: none; }
+.hp-top { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--ticket); mask: radial-gradient(circle 9px at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat; }
+.hp-top::before { content: ""; position: absolute; z-index: 2; inset: 0 0 auto; height: 16px; background: linear-gradient(#000000d9, #0000); }
+.hp-card { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: filter .4s; }
+.hp-behind { filter: brightness(.62) saturate(.9); }
+.hp-character { position: absolute; left: 50%; top: -5%; width: 148%; max-width: none; filter: drop-shadow(0 6px 10px #000a); }
+.hp-face { position: absolute; z-index: 1; inset: auto 0 0; padding: 110px 14px 14px; background: linear-gradient(#0000, #000000b0 45%, #000000eb); }
+.hp-face > .ph-big + p { margin-top: 6px; font-size: 16px; color: #f1ece6; }
+.hp-who { display: flex; align-items: flex-end; gap: 12px; }
+.hp-who > img { width: 58px; height: 58px; flex: none; border-radius: 99px; border: 2px solid #ffffffb3; background: var(--ticket); }
+.hp-who > .sn { flex: 1; --sign: var(--accent-muted); }
+.hp-who .sn-holiday { left: -6px; bottom: 2px; opacity: .85; rotate: -5deg; transform-origin: 0 100%; }
+.hp-sign { margin-top: 8px; font: 400 14px/1.35 "Libre Baskerville", serif; color: #f1ece6; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.hp-private { display: inline-block; margin-top: 8px; padding: 3px 9px; border-radius: 99px; background: #7f1d1d; font-size: 13px; font-weight: 700; }
+.hp-uid { display: block; margin-top: 8px; font-size: 14px; color: #ddd6d0; user-select: text; -webkit-user-select: text; }
+.hp-private + .hp-uid { display: inline-block; margin-left: 10px; }
+.hp-stub { flex: none; padding: 12px 14px 14px; border-radius: 0 0 16px 16px; border-top: 2px dashed #ffffff80; background: var(--ticket); mask: radial-gradient(circle 9px at 0 0, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat; }
+.hp-facts { display: flex; text-align: center; }
+.hp-facts > div { flex: 1; min-width: 0; } .hp-facts > div + div { border-left: 1px solid #ffffff33; }
+.hp-facts dd { font: 400 25px/1 "League Gothic", sans-serif; } .hp-facts dt { font-size: 13px; color: #ddd6d0; }
+.hp-go { width: 100%; min-height: 48px; margin-top: 12px; border-radius: 12px; font-size: 17px; }
+
+/* players you looked at before */
+.hp-people { flex: none; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 16px 16px calc(14px + env(safe-area-inset-bottom)); position: relative; min-height: 30px; }
+.hp-people > li { position: relative; flex: none; width: 62px; } .hp-people > li:first-child { margin-left: auto; } .hp-people > li:last-child { margin-right: auto; }
+.hp-people > li > button:first-child { width: 100%; text-align: center; font-size: 13px; }
+.hp-people img { width: 46px; height: 46px; margin: 0 auto 4px; border-radius: 99px; background: hsl(var(--h) 45% 30%); outline: 2px solid #0000; outline-offset: 2px; transition: outline-color .2s; }
+.hp-open img { outline-color: #fff; }
+.hp-remove { position: absolute; right: -8px; top: -14px; width: 40px; height: 40px; display: grid; place-items: center; }
+.hp-remove > i { display: grid; place-items: center; width: 21px; height: 21px; border-radius: 99px; background: #fff; color: #000; }
+
+@media (max-height: 620px) { .hp-sign { -webkit-line-clamp: 2; } .hp-who > img { width: 48px; height: 48px; } }
+@media (prefers-reduced-motion: reduce) { .hp-busy .hp-slit::after { animation: none; opacity: 1; } .hp-card { transition: none; } }

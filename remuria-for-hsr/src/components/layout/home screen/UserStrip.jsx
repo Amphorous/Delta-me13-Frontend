@@ -1,14 +1,14 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { usePfpUrl, handlePfpImgError } from '../../../utils/pfps';
 import { MdDelete } from "react-icons/md";
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { removeUser } from '../../../store/localUsersSlice';
 import { removeFocus, setFocus } from '../../../store/userCardSlice';
 import { motion } from 'framer-motion';
 
 
 //last is a bool which says is the item is the last
-function UserStrip({user, setCardState}) {
+function UserStrip({user}) {
 
     const [isPressed, setIsPressed] = useState(false);
     const [hovered, setHovered] = useState(false);

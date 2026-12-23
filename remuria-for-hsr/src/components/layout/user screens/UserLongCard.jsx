@@ -1,33 +1,24 @@
-import axios from 'axios';
-import React, { useEffect, useRef, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { removeFocus, setFocus } from '../../../store/userCardSlice';
+import React, { useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { usePfpUrl, handlePfpImgError } from '../../../utils/pfps';
 import ach from '../../../assets/achievementIcon.webp';
 import { cardBackgroundImages } from '../../../assets/backgroundImages';
 import { selectCardBackgroundImageKey } from '../../../store/settingsSlice';
 import { motion } from 'framer-motion';
-import { addOrReplaceUser } from '../../../store/localUsersSlice';
 import { ImEyeBlocked } from "react-icons/im";
 import PillSlidingSelectBar from './dashboard slider/PillSlidingSelectBar';
 import { useCutouts } from '../../CutoutUtil';
 import ExpandableRefreshButton from '../../ExpandableRefreshButton';
 import RefreshWarningBanner from '../../RefreshWarningBanner';
+import { usePlayerCard } from '../usePlayerCard';
 
 function UserLongCard({ uid, rightDisplaySelector, setRightDisplaySelector, onRefreshComplete }) {
 
-    const localUsers = useSelector(state => state.localUsers);
-    const focusedUser = useSelector(state => state.focusedUser);
+    const { player: focusedUser, timeout, refreshing, refreshFailed, warning, setWarning, refresh } = usePlayerCard(uid, onRefreshComplete);
     const cardBgKey = useSelector(selectCardBackgroundImageKey);
     const cardBgUrl = (cardBackgroundImages.find(b => b.key === cardBgKey) ?? cardBackgroundImages[0])?.url;
-    const dispatch = useDispatch();
 
     const [copyStatus, setCopyStatus] = useState("");
-    const [isRefreshPossible, setIsRefreshPossible] = useState(true);
-    const [isRefreshButtonActive, setIsRefreshButtonActive] = useState(true);
-    const [timeout, setTimeoutValue] = useState(0);
-    // { type: 'warning' | 'error', text } — refresh partial-success/failure banner
-    const [refreshWarning, setRefreshWarning] = useState(null);
 
     const cardRef = useRef(null);
     const dividerRef = useRef(null);
@@ -46,53 +37,6 @@ function UserLongCard({ uid, rightDisplaySelector, setRightDisplaySelector, onRe
         { ref: barcodeRef, type: 'rect', padding: BARCODE_CUTOUT_PADDING },
     ], [focusedUser]);
 
-    useEffect(() => {
-        let focusedUserFromLS = localUsers.find(u => u.uid === uid);
-        if (focusedUserFromLS === undefined) {
-            axios.get(`${import.meta.env.VITE_CELESTIA_API_URL}/user/dashboard/noRefresh/${uid}`)
-                .then((res) => {
-                    const userObj = {
-                        uid: res.data.uid,
-                        nickname: res.data.nickname,
-                        signature: res.data.signature,
-                        region: res.data.region,
-                        headIcon: res.data.headIcon,
-                        level: res.data.level,
-                        achievementCount: res.data.achievementCount,
-                        buildsPublic: res.data.buildsPublic,
-                    };
-                    dispatch(removeFocus());
-                    setIsRefreshButtonActive(true);
-                    dispatch(setFocus(userObj));
-                })
-                .catch(() => setIsRefreshButtonActive(true));
-        } else {
-            dispatch(setFocus(focusedUserFromLS));
-        }
-    }, [localUsers, uid]);
-
-    useEffect(() => {
-        axios.get(`${import.meta.env.VITE_CELESTIA_API_URL}/user/timeout/${uid}`)
-            .then((res) => {
-                setIsRefreshPossible(res.data >= 0);
-                setTimeoutValue(res.data);
-            });
-    }, [uid]);
-
-    useEffect(() => {
-        console.log("Focused User: ", focusedUser);
-    }, [focusedUser]);
-
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setTimeoutValue((prev) => {
-                setIsRefreshPossible(prev >= 0);
-                return prev + 1;
-            });
-        }, 1000);
-        return () => clearInterval(interval);
-    }, []);
-
     // headIcon -> URL now resolves via the backend's Redis-served pfps map
     // (fetch-once, module-cached in utils/pfps) instead of a bundled JSON that
     // went stale on every game version update.
@@ -108,61 +52,6 @@ function UserLongCard({ uid, rightDisplaySelector, setRightDisplaySelector, onRe
             case "THM": return 'bg-[#2feb25]';
         }
         return 'bg-[var(--accent-solid)]';
-    }
-
-    function upsertUserRequest(uid) {
-        setIsRefreshButtonActive(false);
-        setRefreshWarning(null);
-        setTimeoutValue(-60);
-        if (isRefreshPossible) {
-            axios.get(`${import.meta.env.VITE_CELESTIA_API_URL}/user/dashboard/refresh/${uid}`)
-                .then((res) => {
-                    // res.data used to be a bare boolean; it's now an
-                    // UpsertResultDTO object — accept both shapes so a mixed
-                    // deploy (old backend, new frontend) still works.
-                    if (res.data === true || res.data?.success) {
-                        // partial success: some characters use game assets the
-                        // backend doesn't support yet and were skipped —
-                        // surface that, but still treat the refresh as a success.
-                        if (res.data?.partial) {
-                            setRefreshWarning({
-                                type: 'warning',
-                                text: res.data.warnings?.join(' ')
-                                    || 'Some characters use new game assets that are not yet supported; data was partially updated.',
-                            });
-                        }
-                        axios.get(`${import.meta.env.VITE_CELESTIA_API_URL}/user/dashboard/noRefresh/${uid}`)
-                            .then((res) => {
-                                const userObj = {
-                                    uid: res.data.uid,
-                                    nickname: res.data.nickname,
-                                    signature: res.data.signature,
-                                    region: res.data.region,
-                                    headIcon: res.data.headIcon,
-                                    level: res.data.level,
-                                    achievementCount: res.data.achievementCount,
-                                    buildsPublic: res.data.buildsPublic,
-                                };
-                                dispatch(addOrReplaceUser(userObj));
-                                dispatch(setFocus(userObj));
-                                setIsRefreshButtonActive(true);
-                                onRefreshComplete?.();
-                            })
-                            .catch(() => setIsRefreshButtonActive(true));
-                    } else {
-                        setIsRefreshButtonActive(true);
-                    }
-                })
-                .catch(() => {
-                    setRefreshWarning({
-                        type: 'error',
-                        text: 'Refresh failed. New game content may not be supported yet — try again later.',
-                    });
-                    setIsRefreshButtonActive(true);
-                });
-        } else {
-            setIsRefreshButtonActive(true);
-        }
     }
 
     function lastUpdatedText() {
@@ -242,7 +131,7 @@ function UserLongCard({ uid, rightDisplaySelector, setRightDisplaySelector, onRe
                 </div>
 
                 <div className='shrink-0 flex justify-center'>
-                    <PillSlidingSelectBar uid={uid} rightDisplaySelector={rightDisplaySelector} setRightDisplaySelector={setRightDisplaySelector}/>
+                    <PillSlidingSelectBar rightDisplaySelector={rightDisplaySelector} setRightDisplaySelector={setRightDisplaySelector}/>
                 </div>
 
                 {/* thin divider */}
@@ -255,9 +144,10 @@ function UserLongCard({ uid, rightDisplaySelector, setRightDisplaySelector, onRe
                     </p>
 
                     <ExpandableRefreshButton
-                        onClick={() => upsertUserRequest(uid)}
-                        enabled={isRefreshPossible && isRefreshButtonActive}
-                        loading={!isRefreshButtonActive}
+                        onClick={refresh}
+                        enabled={timeout >= 0 && !refreshing}
+                        loading={refreshing}
+                        failed={refreshFailed}
                         countdown={timeout * -1}
                     />
                 </div>
@@ -280,7 +170,7 @@ function UserLongCard({ uid, rightDisplaySelector, setRightDisplaySelector, onRe
 
             {/* refresh partial-success / failure banner */}
             <div className='relative z-10 mx-6 empty:hidden [&:not(:empty)]:mb-2'>
-                <RefreshWarningBanner warning={refreshWarning} onDismiss={() => setRefreshWarning(null)} />
+                <RefreshWarningBanner warning={warning} onDismiss={() => setWarning(null)} />
             </div>
 
             {/* UID barcode — outside dashed border, center-left gap */}

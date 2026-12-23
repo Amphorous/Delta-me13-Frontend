@@ -4,6 +4,7 @@ import { selectThemeKey, selectBackgroundImageKey, selectCardBackgroundImageKey,
 import { backgroundImages, cardBackgroundImages } from '../assets/backgroundImages';
 import { FastAverageColor } from 'fast-average-color';
 import tinycolor from 'tinycolor2';
+import { accentFrom, hasNoColour, ticketColours, vividColour } from '../utils/accent';
 
 // ── Static palettes ────────────────────────────────────────────────────────────
 // Each palette needs: solid (main accent), muted (lighter variant for borders/icons),
@@ -36,7 +37,10 @@ function rgba(hex, alpha) {
 }
 
 function buildVars({ solid, muted, text, colon }) {
+  const { ticket, button } = ticketColours(solid);
   return {
+    '--ticket':           ticket,
+    '--ticket-button':    button,
     '--accent-solid':     solid,
     '--accent-muted':     muted,
     '--accent-text':      text,
@@ -55,25 +59,22 @@ function buildVars({ solid, muted, text, colon }) {
   };
 }
 
+// The picture's pixels, made small first so this stays quick.
+async function readPixels(imageUrl) {
+  const image = new Image();
+  image.src = imageUrl;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const context = canvas.getContext('2d');
+  context.drawImage(image, 0, 0, 64, 64);
+  return context.getImageData(0, 0, 64, 64).data;
+}
+
 async function deriveAccentColors(imageUrl) {
-  const fac = new FastAverageColor();
-  const result = await fac.getColorAsync(imageUrl, { algorithm: 'dominant' });
-  const hsl = tinycolor(result.hex).toHsl();
-
-  // Ensure the extracted colour is vivid enough to use as an accent
-  if (hsl.s < 0.35) hsl.s = 0.55;
-  if (hsl.l < 0.38) hsl.l = 0.52;
-  if (hsl.l > 0.72) hsl.l = 0.60;
-
-  const base  = tinycolor(hsl);
-  const muted = tinycolor({ ...hsl, l: Math.min(hsl.l + 0.14, 0.8) });
-  const text  = tinycolor({ ...hsl, s: Math.max(hsl.s - 0.15, 0), l: Math.min(hsl.l + 0.36, 0.94) });
-
-  return {
-    solid: base.toHexString(),
-    muted: muted.toHexString(),
-    text:  text.toHexString(),
-  };
+  const { hex } = await new FastAverageColor().getColorAsync(imageUrl, { algorithm: 'dominant' });
+  // A mostly white picture has no colour in its main colour: take the strongest one in it instead
+  return accentFrom(hasNoColour(hex) ? vividColour(await readPixels(imageUrl)) ?? hex : hex);
 }
 
 async function deriveAdaptivePalette(imageUrl) {

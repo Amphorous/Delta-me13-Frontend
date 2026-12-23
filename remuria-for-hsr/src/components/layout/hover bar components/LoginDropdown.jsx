@@ -16,7 +16,7 @@ function LoginDropdown() {
     }, [authStatus?.authenticated, dispatch]);
 
     return (
-        <div className="absolute border border-[#B2B2B2]/40 bg-gray-800/40 backdrop-blur-md rounded-xl vmt-[170%] top-[115%] p-3 w-[270%] right-0">
+        <div className="absolute border border-[#B2B2B2]/40 bg-gray-800/40 backdrop-blur-md rounded-xl vmt-[170%] top-[115%] p-3 w-[270%] max-md:bg-[var(--ticket)] max-md:w-64 max-md:max-w-[calc(100vw-2rem)] right-0">
             {authStatus?.authenticated ?
                 <div className='flex flex-col gap-2'>
                     <p className='afacad-light italic text-gray-400/60'>Logged in as: {authStatus?.username} (via {authStatus?.platform})</p>

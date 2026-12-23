@@ -1,4 +1,4 @@
-import React, { use, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CiStar } from "react-icons/ci";
@@ -11,48 +11,12 @@ import footIcon from "../../../../assets/relicIcons/IconRelicFoot.png"
 import neckIcon from "../../../../assets/relicIcons/IconRelicNeck.png"
 import goodsIcon from "../../../../assets/relicIcons/IconRelicGoods.png"
 import { useSelector } from "react-redux";
-import { selectLoc } from '../../../../store/localisationSlice';
 import { selectRelicAnimations, selectRelicShowCV } from '../../../../store/settingsSlice';
-import axios from 'axios';
+import { relicCV } from '../../../../utils/relicStats';
+import { isWithinLastDay } from '../../../../utils/dates';
+import { statLongName } from '../../../../utils/statNames';
 import { statIconGetter, parseTid, relicPieceIconUrl, characterIconUrl, handleCharacterIconError } from './relicConstants';
 import { rarityBorderColor, rarityBgColor, rarityTextColor } from '../../../../utils/rarityColors';
-
-function statNameGetter(statType) {
-    if (!statType) return '';
-    const t = statType.toLowerCase();
-    if (t.includes("criticaldamage"))      return "CRIT DMG";
-    if (t.includes("criticalchance"))      return "CRIT Rate";
-    if (t.includes("attack"))              return "ATK";
-    if (t.includes("break"))              return "Break Effect";
-    if (t.includes("defence"))            return "DEF";
-    if (t.includes("fireaddedratio"))     return "Fire DMG";
-    if (t.includes("iceaddedratio"))      return "Ice DMG";
-    if (t.includes("imaginaryaddedratio")) return "Imaginary DMG";
-    if (t.includes("heal"))              return "Healing Boost";
-    if (t.includes("joy"))               return "Elation DMG";
-    if (t.includes("hp"))               return "HP";
-    if (t.includes("physicaladdedratio")) return "Physical DMG";
-    if (t.includes("quantumaddedratio")) return "Quantum DMG";
-    if (t.includes("speed"))            return "SPD";
-    if (t.includes("statusprobability")) return "Eff. Hit Rate";
-    if (t.includes("statusresistance")) return "Eff. RES";
-    if (t.includes("thunderaddedratio")) return "Lightning DMG";
-    if (t.includes("windaddedratio"))   return "Wind DMG";
-    if (t.includes("sp"))              return "Energy Regen";
-    return statType;
-}
-
-function calcCV(relic) {
-    if (!relic?.subAffixes) return 0;
-    let critRate = 0, critDmg = 0;
-    relic.subAffixes.forEach(sub => {
-        if (!sub) return;
-        const t = sub.type.toLowerCase();
-        if (t.includes('criticalchance')) critRate = sub.value * 100;
-        if (t.includes('criticaldamage')) critDmg = sub.value * 100;
-    });
-    return 2 * critRate + critDmg;
-}
 
 function cvBadgeBg(cv) {
     if (cv >= 40) return 'bg-red-950/95';
@@ -70,13 +34,7 @@ function cvBadgeText(cv) {
     return 'text-blue-300';
 }
 
-function isRelicNew(creationDate) {
-    if (!creationDate) return false;
-    const created = new Date(creationDate);
-    return (Date.now() - created.getTime()) < 24 * 60 * 60 * 1000;
-}
-
-function RelicItem({info, relicIndex, onStatClick, sortBy, onFilterClick, activeFilter, activeTypeFilter}) {
+function RelicItem({info, names, onStatClick, sortBy, onFilterClick, activeFilter, activeTypeFilter}) {
     //meta info has [ rarity+1, setId, position/type ] (this is basically segmenting the tid into 3 parts)
 
     // make sure to have a state function which gives an option to show relics in a list (compact) or a detailed format
@@ -85,7 +43,7 @@ function RelicItem({info, relicIndex, onStatClick, sortBy, onFilterClick, active
     const [hoveredRelicRarity, setHoveredRelicRarity] = useState(false);
     const relicAnimations = useSelector(selectRelicAnimations);
     const showCV = useSelector(selectRelicShowCV);
-    const cv = calcCV(info?.relic);
+    const cv = relicCV(info?.relic);
 
     const [showBuilds, setShowBuilds] = useState(false);
     const [buildsPos, setBuildsPos] = useState({ top: 0, left: 0 });
@@ -115,30 +73,12 @@ function RelicItem({info, relicIndex, onStatClick, sortBy, onFilterClick, active
 
     function showStatTooltip(e, statType) {
         const rect = e.currentTarget.getBoundingClientRect();
-        setHoveredStat({ label: statNameGetter(statType), top: rect.bottom + 5, left: rect.left + rect.width / 2 });
+        setHoveredStat({ label: statLongName(statType), top: rect.bottom + 5, left: rect.left + rect.width / 2 });
     }
 
-    const [localisedRelicName, setLocalisedRelicName] = useState(null);
-    const [localisedSetName, setLocalisedSetName] = useState(null);
-
-    const selectedLoc = useSelector(selectLoc);
-
-    useEffect(() => {
-
-        if (info?.relic) {
-            //console.log("fetching localisation for: ", info.relic.tid, " with loc: ", selectedLoc)
-            axios.get(`${import.meta.env.VITE_TRANSLATION_API_URL}/hsr/relic-info/${selectedLoc}/${info.relic.tid}`)
-                .then((res) => {
-                    setLocalisedRelicName(res.data.ArtifactName);
-                    setLocalisedSetName(res.data.SetName);
-                })
-                .catch((err) => {
-                    //console.log("Localisation Endpoint Error: ", err);
-                });
-        }
-
-    }, [selectedLoc, info?.relic?.tid]);
-
+    // from the relic list the page has already loaded
+    const localisedRelicName = names?.relicName ?? null;
+    const localisedSetName = names?.setName ?? null;
 
     function imageGetter(){
         return relicPieceIconUrl(info?.relic?.tid);
@@ -238,7 +178,7 @@ function RelicItem({info, relicIndex, onStatClick, sortBy, onFilterClick, active
                             <span className={`afacad-bold text-[10px] leading-none ${cvBadgeText(cv)}`}>{cv.toFixed(1)}</span>
                         </div>
                     )}
-                    {isRelicNew(info.relic.creationDate) && (
+                    {isWithinLastDay(info.relic.creationDate) && (
                         <div className='absolute top-1 right-1 z-10 bg-amber-900/90 border border-amber-500/40 rounded px-1.5 flex items-center'
                              style={{ boxShadow: '0 0 8px rgba(245,158,11,0.5), 0 0 20px rgba(245,158,11,0.2)' }}>
                             <span className='afacad-bold text-[10px] text-amber-200'>NEW</span>

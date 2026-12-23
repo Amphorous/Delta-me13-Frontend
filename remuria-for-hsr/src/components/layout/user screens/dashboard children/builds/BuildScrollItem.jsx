@@ -8,6 +8,7 @@ import { characterIconUrl, handleCharacterIconError, displayBuildName, enkaUiUrl
 import { getThemeBgColor } from '../../../../../utils/themeColors';
 import { useTranslatedHash } from '../../../../../utils/hashTranslation';
 import useAvatarPatternBg from './useAvatarPatternBg';
+import { localIsoDay, parseServerDate } from '../../../../../utils/dates';
 
 // The left window border is a chord of an imaginary circle of radius ARC_RADIUS; each
 // item's right edge sits on that circle's arc. At screen-center (d=0) the arc is
@@ -54,22 +55,9 @@ function buildCvBadgeText(cv) {
 }
 
 // True when the given ISO datetime falls on today's calendar date.
-function isToday(iso) {
-  if (!iso) return false;
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return false;
-  const now = new Date();
-  return d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-}
-
-// Character rarity pill — same dark-bg/light-text badge language as the CV
-// badge and NEW tag in this file, just keyed by star tier instead: 5* gold,
-// 4* purple, 3* blue, anything else gray.
-function rarityPillBg(rarity) {
-  if (rarity >= 5) return 'bg-amber-900/90 border border-amber-500/40';
-  if (rarity === 4) return 'bg-purple-900/90 border border-purple-500/40';
-  if (rarity === 3) return 'bg-blue-900/90 border border-blue-500/40';
-  return 'bg-gray-700/90 border border-gray-400/40';
+function isToday(text) {
+  const date = parseServerDate(text);
+  return date !== null && localIsoDay(date) === localIsoDay();
 }
 
 function rarityPillText(rarity) {
@@ -79,11 +67,9 @@ function rarityPillText(rarity) {
   return 'text-gray-300';
 }
 
-// "2 July, 2026" — with the minute-precision time appended while hovered.
 function formatBuildDate(iso, withTime) {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return null;
+  const d = parseServerDate(iso);
+  if (!d) return null;
   const date = `${d.getDate()} ${d.toLocaleString('en', { month: 'long' })}, ${d.getFullYear()}`;
   return withTime ? `${date} · ${d.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}` : date;
 }
@@ -116,7 +102,7 @@ function useTextOverflow(ref, text) {
   return overflowing;
 }
 
-function BuildScrollItem({ build, index, itemHeight, y, isFocused, onSelect, onCharacterFilterClick, skinIndex = 0, onCycleSkin }) {
+function BuildScrollItem({ build, index, itemHeight, y, onSelect, onCharacterFilterClick, skinIndex = 0, onCycleSkin }) {
   const d = useTransform(y, (v) => index * itemHeight + v); // px distance from viewport center
   const x = useTransform(d, (dist) => {
     const clamped = Math.min(Math.abs(dist), ARC_RADIUS);

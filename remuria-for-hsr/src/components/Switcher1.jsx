@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react'
+import React from 'react'
 
 const Switcher1 = ({value, setValue, settingName}) => {
 

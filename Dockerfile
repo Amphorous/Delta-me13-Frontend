@@ -1,5 +1,5 @@
 # ---- Stage 1: Build the React app ----
-FROM node:22-alpine AS build
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 
 WORKDIR /app
 
@@ -14,7 +14,8 @@ ENV VITE_IMMERCALC_API_URL=/immercalc
 ENV VITE_AUTH_API_URL=
 ENV VITE_BASE_FRONTEND_URL=
 
-RUN npm run build
+# No image when lint or a test fails
+RUN npm run lint && npm test && npm run build
 
 # ---- Stage 2: Serve with nginx ----
 FROM nginx:alpine
