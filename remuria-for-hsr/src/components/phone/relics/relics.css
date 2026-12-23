@@ -1,0 +1,103 @@
+/* The relics page on phones */
+.pr-page { --safe: env(safe-area-inset-bottom, 0px); position: relative; flex: 1; min-height: 0; margin-bottom: calc(-80px - var(--safe)); }
+.pr-list { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 12px 16px calc(140px + var(--safe)); mask: linear-gradient(#000 calc(100% - 142px - var(--safe)), #00000059 calc(100% - 108px - var(--safe)), #0000 calc(100% - 44px - var(--safe))); }
+.pr-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+
+/* Previous, filter and order, next: three loose pieces above the bottom row */
+.pr-pager { position: absolute; inset: auto 12px calc(81px + var(--safe)); display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; }
+.pr-pager > button { pointer-events: auto; flex: none; height: 44px; min-width: 44px; display: flex; align-items: center; justify-content: center; border-radius: 99px; background: var(--ticket); border: 1px solid #ffffff4d; box-shadow: 0 3px 7px #0009; transition: transform .4s cubic-bezier(.34, 1.56, .64, 1); }
+.pr-pager > button:active:not(:disabled) { transform: scale(.92); transition-duration: .08s; }
+.pr-pager > button:disabled { color: #ffffff59; border-color: #ffffff26; cursor: default; }
+.pr-pager svg { width: 18px; height: 18px; }
+.pr-pager > .pr-middle { gap: 8px; padding: 0 16px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.pr-pager > .pr-on { background: var(--ticket-button); border-color: #ffffffa6; }
+.pr-middle > b { font: 400 20px/1 "League Gothic", sans-serif; }
+.pr-middle > :is(svg, img) { width: 19px; height: 19px; object-fit: contain; }
+
+/* The colour of a relic is its CV grade */
+.pr-tile, .pr-big { --c: var(--ticket-button); --glow: var(--ticket-button); --dark: var(--ticket); --lite: #fcd34d; }
+.pr-graded { --c: hsl(var(--h) var(--s) 40%); --glow: hsl(var(--h) var(--s) 48%); --lite: hsl(var(--h) var(--s) 78%); --dark: hsl(var(--h) calc(var(--s) * .55) 14%); }
+.pr-hit, .pr-hit > :is(b, span) { color: var(--lite) !important; font-weight: 700; }
+.pr-cv { font: 400 32px/1 "League Gothic", sans-serif; color: var(--lite); text-align: right; }
+.pr-cv > small { display: block; font: 400 13px/1.1 "Afacad", sans-serif; color: #fff; }
+.pr-new { padding: 1px 7px; border-radius: 99px; background: #facc15; color: #000; font-size: 12px; font-weight: 700; }
+.pr-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; font-size: 14px; }
+
+.pr-tile { position: relative; min-width: 0; display: flex; flex-direction: column; filter: drop-shadow(0 2px 4px #0007); }
+.pr-top, .pr-pic > .pr-was { background: radial-gradient(circle at 26% 30%, var(--glow), var(--c) 22%, var(--dark) 78%); }
+.pr-top { flex: 1; padding: 8px 11px 10px; border-radius: 14px 14px 0 0; mask: radial-gradient(circle 7px at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 7px at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat; }
+.pr-row { display: flex; justify-content: space-between; align-items: flex-start; }
+.pr-row > img { width: 76px; height: 76px; margin: -2px 0 2px -5px; object-fit: contain; filter: drop-shadow(0 5px 6px #0008); }
+.pr-tile h2, .pr-was h2 { font-size: 16px; font-weight: 700; line-height: 1.12; overflow-wrap: anywhere; }
+.pr-tile .pr-meta, .pr-was .pr-meta { margin-top: 5px; gap: 6px; }
+.pr-stub, .pr-four > .pr-was > div { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 4px 6px; padding: 8px 11px 10px; font-size: 14px; }
+.pr-stub { border-radius: 0 0 14px 14px; border-top: 2px dashed #ffffff73; background: var(--dark); mask: radial-gradient(circle 7px at 0 0, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 7px at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat; }
+.pr-stub > span, .pr-four > .pr-was span { display: flex; align-items: center; gap: 4px; }
+.pr-stub img, .pr-four > .pr-was img { width: 16px; height: 16px; object-fit: contain; }
+.pr-open { position: absolute; inset: 0; border-radius: 14px; }
+.pr-tile > .pr-top { position: relative; z-index: 1; pointer-events: none; } /* above the button, so that the faces can be tapped */
+
+/* Who wears it */
+.pr-who { position: relative; pointer-events: auto; display: inline-flex; align-items: center; font-size: 13px; color: #ddd6d0; }
+.pr-who::after { content: ""; position: absolute; inset: -9px -8px; }
+.pr-who > img { width: 26px; height: 26px; border-radius: 99px; background: #0006; border: 1px solid #ffffff80; } .pr-who > img + img { margin-left: -8px; }
+.pr-who > span:not(.pr-names) { margin-left: 6px; }
+.pr-names { position: fixed; inset: auto; margin: 0; overflow: visible; max-width: 270px; padding: 9px 13px 9px 10px; border-radius: 13px; background: var(--ticket); border: 1px solid #ffffff66; box-shadow: 0 6px 18px #000b; color: #fff; pointer-events: none; text-align: left; animation: pr-names .16s ease-out; }
+.pr-names:popover-open { display: grid; gap: 7px; }
+.pr-names > span { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15px; line-height: 1.15; overflow-wrap: anywhere; }
+.pr-names img { flex: none; width: 30px; height: 30px; border-radius: 99px; background: #0006; border: 1px solid #ffffff80; }
+.pr-names::after { content: ""; position: absolute; left: var(--at); bottom: -6px; width: 11px; height: 11px; rotate: 45deg; background: var(--ticket); border: solid #ffffff66; border-width: 0 1px 1px 0; }
+.pr-names.pr-under::after { bottom: auto; top: -6px; border-width: 1px 0 0 1px; }
+@keyframes pr-names { from { opacity: 0; translate: 0 5px; } }
+
+/* The large ticket */
+.pr-dialog { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: #fff; overflow: hidden; outline: none; }
+.pr-dialog::backdrop { background: none; }
+.pr-dim { position: absolute; inset: 0; background: #000000c7; }
+.pr-hold { position: absolute; inset: 0; }
+.pr-big { position: absolute; inset: calc(26px + env(safe-area-inset-top, 0px)) max(16px, 50% - 230px) calc(26px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; filter: drop-shadow(0 4px 8px #0008); user-select: none; -webkit-user-select: none; touch-action: pan-y; cursor: pointer; transition: opacity .2s; }
+.pr-big[aria-busy=true] { opacity: .6; }
+.pr-pic { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 16px 16px 0 0; background: radial-gradient(circle at 50% 36%, var(--glow), var(--c) 32%, var(--dark) 88%); mask: radial-gradient(circle 9px at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat; }
+.pr-ghost { position: absolute; left: 50%; top: 40%; width: 170%; max-width: none; translate: -50% -50%; opacity: .16; filter: blur(3px) saturate(0); }
+.pr-relic { position: absolute; left: 50%; top: 5%; height: 62%; max-width: none; aspect-ratio: 1; object-fit: contain; translate: -50% 0; filter: drop-shadow(0 10px 14px #0009); }
+.pr-face { position: absolute; inset: auto 0 0; padding: 90px 14px 12px; }
+.pr-face::before { content: ""; position: absolute; inset: 0; background: linear-gradient(#0000, #000000b8 50%, #000000eb); }
+.pr-face > * { position: relative; }
+.pr-head { display: flex; align-items: flex-end; gap: 10px; }
+.pr-words { flex: 1; min-width: 0; position: relative; }
+.pr-words > h2 { position: relative; font-size: 36px; line-height: .98; text-wrap: balance; overflow-wrap: anywhere; }
+.pr-words > .pr-long { font-size: 29px; }
+.pr-words > .pr-jp { font-size: 27px; } .pr-words > :is(.pr-kr, .pr-th) { font-size: 27px; line-height: 1.15; } .pr-words > .pr-ru { font-size: 17px; line-height: 1.25; } .pr-words > :is(.pr-cn, .pr-tw) { font-size: 38px; }
+.pr-piece { position: absolute; left: -4px; bottom: 100%; margin-bottom: -26px; font-size: 56px; line-height: 1; color: var(--lite); opacity: .85; rotate: -5deg; transform-origin: 0 100%; white-space: nowrap; pointer-events: none; }
+.pr-pic .pr-cv { font-size: 40px; }
+.pr-pic > .pr-cv { position: absolute; transform-origin: 0 0; }
+.pr-main { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; background: #000000a6; font-weight: 700; } .pr-main > img { width: 16px; height: 16px; object-fit: contain; }
+.pr-stars { color: #facc15; font-size: 12px; letter-spacing: 1px; white-space: nowrap; }
+.pr-four { position: relative; flex: none; display: flex; overflow: hidden; min-height: 68px; text-align: center; padding: 12px 6px 13px; border-radius: 0 0 16px 16px; border-top: 2px dashed #ffffff80; background: var(--dark); mask: radial-gradient(circle 9px at 0 0, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat; }
+.pr-four > div:not(.pr-was) { flex: 1; min-width: 0; } .pr-four > div + div:not(.pr-was) { border-left: 1px solid #ffffff33; }
+.pr-four b { display: block; font: 400 26px/1 "League Gothic", sans-serif; } .pr-four > div > span { font-size: 13px; color: #ddd6d0; }
+
+/* What the tile said, while it turns into the large ticket (growTicket.js) */
+.pr-was { position: absolute; inset: 0; pointer-events: none; text-align: left; }
+.pr-pic > .pr-was > div { padding: 8px 11px 10px; }
+.pr-was .pr-row { height: 76px; } .pr-was .pr-row > * { visibility: hidden; }
+.pr-four > .pr-was { background: var(--dark); }
+
+/* Filter and order */
+.pr-filter { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding-bottom: 12px; }
+.pr-filter > h3 { margin: 14px 0 7px; font-size: 14px; color: #ddd6d0; } .pr-filter > h3:first-child { margin-top: 0; }
+.pr-pieces { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; } .pr-order { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+:is(.pr-pieces, .pr-order, .pr-sets) > button { border-radius: 11px; background: #ffffff1a; border: 1.5px solid #0000; }
+:is(.pr-pieces, .pr-order, .pr-sets) > button[aria-pressed=true] { background: var(--ticket-button); border-color: #ffffffb3; font-weight: 700; }
+.pr-pieces > button { min-height: 56px; display: grid; place-items: center; align-content: center; gap: 3px; font-size: 13px; } .pr-pieces img { width: 22px; height: 22px; object-fit: contain; }
+.pr-order > button { min-height: 44px; font-size: 14px; }
+.pr-filter .ph-choice > button:disabled { opacity: .45; cursor: default; }
+.pr-find { display: flex; align-items: center; gap: 9px; height: 46px; margin-top: 8px; padding: 0 14px; border-radius: 12px; background: #0006; border: 1.5px solid #ffffff73; } .pr-find:focus-within { border-color: #fff; }
+.pr-find > svg { flex: none; width: 20px; height: 20px; } .pr-find > input { flex: 1; min-width: 0; height: 100%; background: none; font-size: 16px; } .pr-find > input::placeholder { color: #cfc8c2; opacity: 1; } .pr-find > input:focus-visible { outline: none !important; }
+.pr-sets { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; margin: 8px -16px 0; padding: 0 16px; } .pr-sets > button { flex: none; width: 94px; padding: 7px 5px; font-size: 13px; line-height: 1.15; } .pr-sets img { width: 42px; height: 42px; margin: 0 auto 4px; object-fit: contain; }
+.pr-only { min-height: 44px; margin-top: 8px; padding: 0 14px; border-radius: 12px; background: var(--ticket-button); font-weight: 700; text-align: left; }
+.pr-found { display: flex; align-items: center; gap: 8px; min-height: 52px; border-bottom: 1px solid #ffffff24; } .pr-found > span { flex: 1; } .pr-found > button { min-width: 44px; min-height: 44px; border-radius: 10px; background: #ffffff1a; color: #fcd34d; font-weight: 700; }
+.pr-filter > p { padding: 12px 0; }
+.pr-clear { flex: 0 0 32%; min-height: 48px; border-radius: 12px; background: #ffffff1f; font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) { .pr-pager > button, .pr-big { transition: none; } .pr-names { animation: none; } }

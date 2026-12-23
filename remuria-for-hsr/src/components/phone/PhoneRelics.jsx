@@ -1,121 +1,96 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { animate, motion, MotionConfig } from 'framer-motion';
+import { IoOptionsOutline } from 'react-icons/io5';
 import { MdArrowBackIosNew, MdArrowForwardIos } from 'react-icons/md';
-import { isWithinLastDay } from '../../utils/dates';
+import { relicStep, shortRange } from '../../utils/phoneRelics';
 import { sortLabel } from '../../utils/phoneText';
-import { relicCV, relicValue } from '../../utils/relicStats';
-import { statShortName } from '../../utils/statNames';
-import { STAT_ALIASES, relicPieceIconUrl, statIconGetter } from '../layout/user screens/dashboard children/relicConstants';
 import Sheet from './Sheet';
+import { PANEL } from './springs';
+import { RelicTile } from './relics/parts';
+import RelicDialog from './relics/RelicDialog';
+import RelicFilter from './relics/RelicFilter';
+import './relics/relics.css';
 
-function RelicTicket({ relic, name, showCV, sortBy }) {
-  return (
-    <article className='ph-tear'>
-      <div>
-        <div className='ph-relic-top'>
-          <img src={relicPieceIconUrl(relic.tid)} alt='' loading='lazy' />
-          <div>
-            {showCV && <>CV<p className='ph-cv'>{relicCV(relic).toFixed(1)}</p></>}
-            {isWithinLastDay(relic.creationDate) && <p className='ph-new'>NEW</p>}
-          </div>
-        </div>
-        <h2 className='ph-relic-name'>{name ?? '…'}</h2>
-        <p className={`ph-sub ${sortBy === relic.mainType ? 'ph-sorted' : ''}`}>
-          +{relic.level === 'null' || relic.level == null ? 0 : relic.level} · {statShortName(relic.mainType)} {relicValue(relic.mainValue, relic.mainType)}
-        </p>
-      </div>
-      <div className='ph-subs'>
-        {(relic.subAffixes ?? []).filter(Boolean).map(sub => (
-          <span key={sub.type} className={sortBy === sub.type ? 'ph-sorted' : ''}>
-            <img src={statIconGetter(sub.type)} alt={statShortName(sub.type)} title={statShortName(sub.type)} />{relicValue(sub.value, sub.type)}
-          </span>
-        ))}
-      </div>
-    </article>
-  );
-}
+const TABS = 80; // the tiles run on behind the bottom row, which is this high
 
 function EmptyTicket({ children }) {
   return <div className='ph-stub'><div>{children}</div><div>VOID</div></div>;
 }
 
-function SetSheet({ open, onClose, find, filter, onClear }) {
-  const { mode, locked, toggleMode, text, onType, suggestions, allSets, loading, apply } = find;
-  const pick = suggestion => { apply(suggestion); onClose(); };
-  const rows = text.trim() ? suggestions
-    : mode === 'set' ? allSets.map(s => ({ label: s.name, filter: { field: 'setId', value: s.setId, displayLabel: s.name } })) : [];
-  return (
-    <Sheet title='Show only' open={open} onClose={onClose}>
-      <div className='ph-choice'>
-        <button type='button' aria-pressed={mode === 'set'} onClick={() => mode !== 'set' && toggleMode()}>A set</button>
-        <button type='button' aria-pressed={mode === 'relic'} disabled={locked} className='disabled:opacity-50' onClick={() => mode !== 'relic' && toggleMode()}>One relic</button>
-      </div>
-      <div className='ph-search ph-glass'>
-        <input value={text} onChange={onType} aria-label='Name' placeholder={mode === 'set' ? 'Set name' : 'Relic name'} autoComplete='off' />
-      </div>
-      {filter && <button type='button' className='ph-main' onClick={() => { onClear(); onClose(); }}>Stop showing only {filter.displayLabel}</button>}
-      <div className='ph-results'>
-        {rows.map(row => row.variants
-          ? <div key={row.label}>
-              <span className='flex-1'>{row.label}</span>
-              {row.variants.map((variant, i) => (
-                <button type='button' key={variant.tid} className='ph-stars' aria-label={`${row.label}, ${variant.rarity} stars`} onClick={() => pick({ ...row, selectedIdx: i })}>{variant.rarity}★</button>
-              ))}
-            </div>
-          : <button type='button' key={row.filter.value} aria-pressed={filter?.value === row.filter.value} onClick={() => pick(row)}>{row.label}</button>)}
-        {!rows.length && <p>{loading ? 'Loading names…' : text.trim() || mode === 'set' ? 'Nothing found.' : 'Type a relic name.'}</p>}
-      </div>
-    </Sheet>
-  );
-}
-
-function SortSheet({ open, onClose, sortBy, sortOrder, onSort }) {
-  return (
-    <Sheet title='Sort by' open={open} onClose={onClose}>
-      <div className='ph-choice'>
-        <button type='button' aria-pressed={sortOrder === 'DESC'} onClick={() => onSort(sortBy, 'DESC')}>Highest first ↓</button>
-        <button type='button' aria-pressed={sortOrder === 'ASC'} onClick={() => onSort(sortBy, 'ASC')}>Lowest first ↑</button>
-      </div>
-      <div className='ph-options'>
-        {STAT_ALIASES.map(({ type, display }) => (
-          <button type='button' key={type} aria-pressed={sortBy === type} onClick={() => { onSort(type, sortOrder); onClose(); }}>{display}</button>
-        ))}
-      </div>
-    </Sheet>
-  );
-}
-
 // The relics page on a phone. DashboardsRelics holds the data and the filters, this only shows them.
 function PhoneRelics({ relics, names, showCV, slots, typeFilter, onSlot, filter, onClearFilter, find, sortBy, sortOrder, onSort, range, canGoPrev, canGoNext, onPage }) {
-  const [sheet, setSheet] = useState(null);
-  const close = () => setSheet(null);
+  const [filtering, setFiltering] = useState(false);
+  const [opened, setOpened] = useState(null); // { record, direction, turning }
+  const list = useRef(null), tiles = useRef(null), from = useRef(0), turning = useRef(false);
+  const order = sortLabel(sortBy, sortOrder), chosen = slots.find(slot => slot.value === typeFilter?.value);
+
+  useEffect(() => {
+    if (relics === null) { list.current.scrollTop = 0; return; }
+    // The large ticket was swiped past the end of a page: go on with the first or last relic of the new one
+    setOpened(now => {
+      if (!now?.turning) return now;
+      const record = Array.isArray(relics) ? relics.at(now.turning > 0 ? 0 : -1) : null;
+      return record ? { record, direction: now.turning } : null;
+    });
+  }, [relics]);
+
+  async function turn(direction) {
+    if (turning.current) return;
+    turning.current = true;
+    if (tiles.current) await animate(tiles.current, { x: direction * -46, opacity: 0 }, { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : .13, ease: 'easeIn' });
+    turning.current = false;
+    from.current = direction;
+    onPage(direction);
+  }
+
+  function step(direction) {
+    const next = relicStep(relics, opened.record.relic.relicId, direction, { canGoPrev, canGoNext });
+    if (next?.record) setOpened({ record: next.record, direction });
+    if (next?.page) { setOpened(now => ({ ...now, turning: direction })); from.current = 0; onPage(direction); }
+  }
+
+  function closed(relicId) {
+    setOpened(null);
+    requestAnimationFrame(() => [...(list.current?.querySelectorAll('.pr-tile') ?? [])].find(tile => tile.dataset.relic === String(relicId))?.querySelector('.pr-open').focus({ preventScroll: true }));
+  }
+
+  function clear() {
+    if (chosen) onSlot(chosen);
+    if (filter) onClearFilter();
+    onSort('CV', 'DESC');
+  }
+
   return (
-    <>
-      <div className='ph-list'>
-        {relics === null
-          ? <div className='ph-pair' role='status' aria-label='Loading relics'>{Array.from({ length: 6 }, (_, i) => <div key={i} className='ph-wait' />)}</div>
-          : relics === 'error' ? <EmptyTicket>The relics could not be loaded. Please try again in a minute.</EmptyTicket>
-          : !relics?.length ? <EmptyTicket>No relics</EmptyTicket>
-          : <div className='ph-pair'>
-              {relics.map((record, i) => <RelicTicket key={record.relic.relicId ?? i} relic={record.relic} name={names.get(record.relic.tid)?.relicName} showCV={showCV} sortBy={sortBy} />)}
-            </div>}
-        {(canGoPrev || canGoNext) && relics !== null && (
-          <div className='ph-pager'>
-            <button type='button' className='ph-round' disabled={!canGoPrev} onClick={() => onPage(-1)} aria-label='Previous page'><MdArrowBackIosNew /></button>
-            <span>{range}</span>
-            <button type='button' className='ph-round' disabled={!canGoNext} onClick={() => onPage(1)} aria-label='Next page'><MdArrowForwardIos /></button>
-          </div>
-        )}
+    <MotionConfig reducedMotion='user'>
+      <div className='pr-page'>
+        <div className='pr-list' ref={list}>
+          {relics === null
+            ? <div className='pr-tiles' role='status' aria-label='Loading relics'>{Array.from({ length: 6 }, (_, i) => <div key={i} className='ph-wait' />)}</div>
+            : relics === 'error' ? <EmptyTicket>The relics could not be loaded. Please try again in a minute.</EmptyTicket>
+            : !relics?.length ? <EmptyTicket>{filter || typeFilter ? 'No relics match' : 'No relics'}</EmptyTicket>
+            : <motion.div className='pr-tiles' ref={tiles} initial={{ x: from.current * 46, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={PANEL}>
+                {relics.map((record, i) => (
+                  <RelicTile key={record.relic.relicId ?? i} record={record} name={names.get(record.relic.tid)?.relicName} showCV={showCV} sortBy={sortBy}
+                    hidden={opened?.record.relic.relicId === record.relic.relicId} onOpen={() => setOpened({ record, direction: 1 })} />
+                ))}
+              </motion.div>}
+        </div>
+        <div className='pr-pager'>
+          <button type='button' disabled={!canGoPrev || relics === null} onClick={() => turn(-1)} aria-label='Previous page'><MdArrowBackIosNew /></button>
+          <button type='button' className={`pr-middle ${filter || typeFilter ? 'pr-on' : ''}`} onClick={() => setFiltering(true)} aria-label={`Filter and order. ${range}, ordered by ${order}`}>
+            {chosen ? <img src={chosen.icon} alt='' /> : <IoOptionsOutline />}<b>{shortRange(range)}</b>{order}
+          </button>
+          <button type='button' disabled={!canGoNext || relics === null} onClick={() => turn(1)} aria-label='Next page'><MdArrowForwardIos /></button>
+        </div>
       </div>
-      <div className='ph-filters ph-glass'>
-        {slots.map(slot => (
-          <button type='button' key={slot.value} aria-label={slot.label} aria-pressed={typeFilter?.value === slot.value} onClick={() => onSlot(slot)}><img src={slot.icon} alt='' /></button>
-        ))}
-        <button type='button' className='ph-word' aria-pressed={!!filter} onClick={() => setSheet('set')}>Set</button>
-        <button type='button' className='ph-word' onClick={() => setSheet('sort')} aria-label={`Sort, now by ${sortLabel(sortBy, sortOrder)}`}>{sortLabel(sortBy, sortOrder)}</button>
-      </div>
-      <SetSheet open={sheet === 'set'} onClose={close} find={find} filter={filter} onClear={onClearFilter} />
-      <SortSheet open={sheet === 'sort'} onClose={close} sortBy={sortBy} sortOrder={sortOrder} onSort={onSort} />
-    </>
+      <Sheet title='Filter and order' open={filtering} onClose={() => setFiltering(false)} footer={<>
+        <button type='button' className='pr-clear' onClick={clear}>Clear</button>
+        <button type='button' className='ph-main' onClick={() => setFiltering(false)}>{relics?.length === 0 ? 'No relics match' : 'Show relics'}</button>
+      </>}>
+        <RelicFilter {...{ slots, typeFilter, onSlot, filter, onClearFilter, find, sortBy, sortOrder, onSort }} />
+      </Sheet>
+      {opened && <RelicDialog {...opened} waiting={!!opened.turning} names={names} showCV={showCV} sortBy={sortBy} list={list} under={TABS} onStep={step} onClosed={closed} />}
+    </MotionConfig>
   );
 }
 
